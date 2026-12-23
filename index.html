@@ -186,6 +186,12 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-det{margin-top:10px}
 .wx-det summary{cursor:pointer;font-weight:600;color:var(--water)}
 .wx-det p{margin:6px 0}
+.wx-obs{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.wx-obs h3{margin:0 0 4px;font:700 17px/1.25 var(--display)}
+.wx-obs .pb td,.wx-obs .pb th{text-align:center}
+.wx-obs .pb td:first-child,.wx-obs .pb th:first-child{text-align:left}
+.wx-obs tr.today td{font-weight:700}
+.wx-obs .pb th:first-child,.wx-ai .pb th:first-child{display:table-cell}   /* the powder board hides its rank heading on phones; these tables have no rank column */
 .pb-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
 table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .pb th{font:600 11.5px/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -387,6 +393,15 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
     <div class="wx-days" id="wxDays"><div class="pb-dim">Loading the National Weather Service forecast…</div></div>
     <details class="wx-det"><summary>NWS forecast in words</summary><div id="wxDet"></div></details>
     <p class="cap" id="wxCap"></p>
+    <div class="wx-obs" id="wxObs" hidden>
+      <h3>Snow measured around town</h3>
+      <p class="cap" style="margin-top:0">New snow in the 24 hours to about 7 am each morning, from volunteer observers within about 9 miles of downtown.</p>
+      <div class="pb-wrap"><table class="pb"><thead><tr><th>Morning of</th><th>Reports</th><th>Typical</th><th>Range</th><th>On the ground</th></tr></thead><tbody id="wxObsDays"></tbody></table></div>
+      <details class="wx-det"><summary id="wxObsTodayH">Each report this morning</summary>
+        <div class="pb-wrap"><table class="pb"><thead><tr><th>Where</th><th>Elevation</th><th>New snow</th><th>On the ground</th></tr></thead><tbody id="wxObsToday"></tbody></table></div>
+      </details>
+      <p class="cap" id="wxObsCap"></p>
+    </div>
   </section>
 
   <div class="sec-head" id="sec-snow"><h2>The Snow</h2><span>Wolf Creek, the San Juans and Colorado ski areas</span></div>
@@ -1416,7 +1431,7 @@ function renderWxAi(a) {
   $('wxHead').textContent = a.headline;
   const tile = (k, s) => '<div class="wx-tile"><div class="k">' + k + '</div><div class="v">' + inch(s.best) + '<small>in</small></div><div class="r">' +
     (s.high > 0 ? 'range ' + inch(s.low) + '–' + inch(s.high) + ' in' : 'no snow expected') + '</div></div>';
-  $('wxSnow').innerHTML = tile('Snow in town, next 24 h', a.snow.next24) + tile('Next 48 h', a.snow.next48) +
+  $('wxSnow').innerHTML = tile('Next 24 h in town', a.snow.next24) + tile('Next 48 h', a.snow.next48) +
     '<div class="wx-tile"><div class="k">Confidence</div><div class="v" style="text-transform:capitalize">' + wxEsc(a.confidence) + '</div><div class="r">Claude\'s own rating</div></div>';
   $('wxWhy').innerHTML = (a.why || []).map(w => '<li>' + wxEsc(w) + '</li>').join('');
   $('wxSum').textContent = a.summary || '';
@@ -1456,7 +1471,51 @@ function renderWxNws(fc, err) {
     '. <a href="' + WX.page + '" target="_blank" rel="noopener">Full forecast on weather.gov</a>.';
 }
 
+// ---------- Measured snow: CoCoRaHS volunteer reports via ACIS (data.rcc-acis.org) ----------
+const OBS = { url: 'https://data.rcc-acis.org/MultiStnData', bbox: '-107.15,37.15,-106.9,37.35', home: [-107.0098, 37.2694], days: 7 };
+// 'T' (trace) is kept as a tiny number so it sorts between 0 and 0.1; 'M' (missing) is dropped
+const obsVal = v => v === 'T' ? 0.001 : v === 'M' || v == null ? null : (isFinite(parseFloat(v)) ? parseFloat(v) : null);
+const obsTxt = (v, unit) => v == null ? '–' : v === 0 ? '0' : v < 0.05 ? 'trace' : (+v.toFixed(1)) + unit;
+const median = a => { const b = a.slice().sort((x, y) => x - y), n = b.length; return n ? (n % 2 ? b[(n - 1) / 2] : (b[n / 2 - 1] + b[n / 2]) / 2) : null; };
+function obsMiles(ll) {     // distance and compass direction from downtown
+  const [x0, y0] = OBS.home, dx = (ll[0] - x0) * 69.17 * Math.cos(y0 * Math.PI / 180), dy = (ll[1] - y0) * 69.17;
+  const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+  return { mi: Math.hypot(dx, dy), dir: dirs[Math.round(((Math.atan2(dx, dy) * 180 / Math.PI) + 360) % 360 / 22.5) % 16] };
+}
+function summarizeObs(j, dates) {
+  // use the station's own name ("PAGOSA SPRINGS 1.6 SSW") for where it is; compute only if the name doesn't say
+  const where = d => { const m = /([\d.]+) ([NSEW]{1,3})$/.exec(d.meta.name || ''); return m ? { mi: +m[1], dir: m[2] } : obsMiles(d.meta.ll); };
+  const st = (j.data || []).map(d => ({ name: d.meta.name, elev: d.meta.elev, where: where(d), snow: d.data.map(x => obsVal(x[0])), depth: d.data.map(x => obsVal(x[1])) }));
+  const days = dates.map((date, i) => {
+    const sn = st.map(s => s.snow[i]).filter(v => v != null), dp = st.map(s => s.depth[i]).filter(v => v != null);
+    return { date, n: sn.length, med: median(sn), lo: sn.length ? Math.min(...sn) : null, hi: sn.length ? Math.max(...sn) : null, depth: median(dp) };
+  });
+  return { st, days };
+}
+function renderObs(o) {
+  const last = o.days.length - 1;
+  $('wxObs').hidden = !o.days.some(d => d.n);
+  $('wxObsDays').innerHTML = o.days.slice().reverse().map((d, k) => '<tr' + (k === 0 ? ' class="today"' : '') + '><td>' +
+    fmtMon.format(Date.parse(d.date + 'T12:00:00Z')) + '</td><td>' + (d.n || 'none yet') + '</td><td>' + (d.n ? obsTxt(d.med, '″') : '–') + '</td><td>' +
+    (d.n ? (d.lo === d.hi ? obsTxt(d.lo, '″') : obsTxt(d.lo, '') + '–' + obsTxt(d.hi, '″')) : '–') + '</td><td>' + obsTxt(d.depth, '″') + '</td></tr>').join('');
+  const today = o.st.filter(s => s.snow[last] != null || s.depth[last] != null).sort((a, b) => a.where.mi - b.where.mi);
+  $('wxObsTodayH').textContent = 'Each report this morning (' + today.length + ')';
+  $('wxObsToday').innerHTML = today.map(s => '<tr><td>' + s.where.mi.toFixed(1) + ' mi ' + s.where.dir + '</td><td>' + Number(s.elev).toLocaleString('en-US') + ' ft</td><td>' +
+    obsTxt(s.snow[last], '″') + '</td><td>' + obsTxt(s.depth[last], '″') + '</td></tr>').join('') || '<tr><td colspan="4">No reports in yet this morning.</td></tr>';
+  $('wxObsCap').innerHTML = '"Typical" is the middle report. Trace means less than a tenth of an inch. Most observers report around 7 am, so today\'s numbers fill in during the morning. ' +
+    'Reports from <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> volunteers, via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>.';
+}
+async function loadObs() {
+  const den = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Denver' }), today = den.format(Date.now());
+  const dates = []; for (let i = OBS.days - 1; i >= 0; i--) dates.push(den.format(Date.parse(today + 'T12:00:00Z') - i * 864e5));
+  const r = await fetch(OBS.url, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bbox: OBS.bbox, elems: [{ name: 'snow' }, { name: 'snwd' }], sdate: dates[0], edate: today, meta: 'name,elev,ll' }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  renderObs(summarizeObs(await r.json(), dates));
+}
+
 async function loadWx() {
+  loadObs().catch(() => { $('wxObs').hidden = true; });
   const bust = '?t=' + Math.floor(Date.now() / 3e5);
   const [ai, fc, al] = await Promise.allSettled([wxJson(WX.ai + bust).catch(() => wxJson(WX.aiLocal + bust)), wxJson(WX.fc), wxJson(WX.alerts)]);
   renderWxAlerts(al.status === 'fulfilled' ? al.value : null);
