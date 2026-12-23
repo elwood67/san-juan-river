@@ -1,0 +1,289 @@
+"""Claude's own Pagosa Springs forecast, made from live data every few hours.
+
+Runs in a GitHub Action (.github/workflows/ai-forecast.yml) and writes ai-forecast.json,
+which the page reads. Same approach as a hand-made forecast that beat the NWS on Dec 22 2026:
+look at what's actually happening (airport readings, dry air, what's falling upstream),
+compare the computer models against the NWS, then make a call.
+
+Data (all public, no keys): NWS forecast, hourly, gridded snowfall, alerts and the Grand Junction
+forecaster discussion; NWS station readings for Pagosa and towns upwind; Open-Meteo hourly model
+output (HRRR, NWS model blend, European, GFS).
+
+Checks before anything is saved (it prints ok/FAIL for each):
+  * the reply is the expected JSON
+  * Claude's snow numbers run low <= best <= high, and its best guess is no higher than the
+    wettest source plus half an inch (it may go below every source, as it did on Dec 22)
+  * every number in its text appears in the data it was given or in its own estimate
+If any check fails, the previous forecast stays up and the run is marked failed.
+
+Created by Dave Tuggle.
+"""
+import json, os, re, sys, urllib.request
+from datetime import datetime, timedelta, timezone
+
+LAT, LON = 37.2694, -107.0098            # downtown Pagosa Springs, NWS grid GJT 142,16
+HOME = 'KPSO'                            # Stevens Field, Pagosa
+UPWIND = ['KDRO', 'KCEZ', 'KFMN', 'KTEX'] # Durango, Cortez, Farmington, Telluride
+MODELS = {'gfs_hrrr': 'HRRR (short-range, high-detail)', 'ncep_nbm_conus': 'NWS model blend',
+          'ecmwf_ifs025': 'European', 'gfs_global': 'GFS'}
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+OUT, LOG = os.path.join(ROOT, 'ai-forecast.json'), os.path.join(ROOT, 'ai-forecast-log.json')
+UA = {'User-Agent': '(Pagosa River & Snow, github.com/elwood67/san-juan-river)', 'Accept': 'application/geo+json'}
+MODEL = os.environ.get('AI_MODEL') or 'claude-opus-5-6'
+MAX_TOKENS = 16000   # Opus always thinks before answering, and that thinking counts toward this limit
+
+
+def get(url, headers=UA, timeout=30):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def iso(t):
+    return datetime.fromisoformat(t.replace('Z', '+00:00'))
+
+
+def dur_hours(d):   # ISO 8601 duration like PT6H, P1DT6H
+    m = re.fullmatch(r'P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?', d)
+    return int(m[1] or 0) * 24 + int(m[2] or 0) + int(m[3] or 0) / 60
+
+
+def grid_sum(values, start, hours, to_in=1 / 25.4):
+    """Sum an NWS gridded layer (mm per interval) over [start, start+hours], splitting intervals by overlap."""
+    end, tot = start + timedelta(hours=hours), 0.0
+    for v in values:
+        t0s, d = v['validTime'].split('/')
+        t0 = iso(t0s); t1 = t0 + timedelta(hours=dur_hours(d))
+        ov = (min(t1, end) - max(t0, start)).total_seconds()
+        if ov > 0 and v['value'] is not None:
+            tot += v['value'] * ov / (t1 - t0).total_seconds()
+    return tot * to_in
+
+
+def c2f(c):
+    return None if c is None else round(c * 9 / 5 + 32)
+
+
+def gather():
+    now = datetime.now(timezone.utc)
+    pt = get(f'https://api.weather.gov/points/{LAT},{LON}')['properties']
+    fc = get(pt['forecast'])['properties']
+    hr = get(pt['forecastHourly'])['properties']
+    grid = get(pt['forecastGridData'])['properties']
+    afd_list = get(f"https://api.weather.gov/products/types/AFD/locations/{pt['cwa']}")['@graph']
+    afd = get(afd_list[0]['@id']) if afd_list else {}
+    alerts = get(f'https://api.weather.gov/alerts/active?point={LAT},{LON}')['features']
+
+    obs = {}
+    for s in [HOME] + UPWIND:
+        try:
+            feats = get(f'https://api.weather.gov/stations/{s}/observations?limit={8 if s == HOME else 3}')['features']
+            obs[s] = [f['properties'] for f in feats]
+        except Exception as e:
+            obs[s] = []
+            print(f'(station {s} unavailable: {e})')
+
+    om = get('https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=precipitation,snowfall,temperature_2m'
+             '&models=%s&forecast_hours=48&timezone=UTC&temperature_unit=fahrenheit&precipitation_unit=inch'
+             % (LAT, LON, ','.join(MODELS)), headers={'User-Agent': UA['User-Agent']})
+
+    # ---- numbers computed here, not by Claude ----
+    start = now.replace(minute=0, second=0, microsecond=0)
+    table = {'NWS forecast': {'snow24': round(grid_sum(grid['snowfallAmount']['values'], start, 24), 1),
+                              'snow48': round(grid_sum(grid['snowfallAmount']['values'], start, 48), 1)}}
+    times = [datetime.fromisoformat(t).replace(tzinfo=timezone.utc) for t in om['hourly']['time']]
+    for key, name in MODELS.items():
+        sn, pr = om['hourly'].get('snowfall_' + key) or [], om['hourly'].get('precipitation_' + key) or []
+        def tot(arr, h):
+            vals = [v for t, v in zip(times, arr) if start < t <= start + timedelta(hours=h) and v is not None]
+            return round(sum(vals), 1) if vals else None
+        table[name] = {'snow24': tot(sn, 24), 'snow48': tot(sn, 48), 'water48': tot(pr, 48)}
+    return dict(now=now, fc=fc, hr=hr, afd=afd, alerts=alerts, obs=obs, table=table,
+                nws_updated=fc.get('updateTime') or fc.get('updated') or '', afd_issued=afd.get('issuanceTime', ''))
+
+
+def afd_core(text):
+    """Keep the forecasters' discussion; drop the header, aviation and warnings boilerplate."""
+    keep = [p.strip() for p in re.split(r'\n(?=\.[A-Z])', text or '')
+            if p[:40].upper().startswith(('.KEY MESSAGES', '.SHORT TERM', '.LONG TERM', '.DISCUSSION', '.SYNOPSIS', '.UPDATE'))]
+    return ('\n\n'.join(keep) or text or '')[:9000]
+
+
+def metar_temps(raw):
+    """(temp C, dewpoint C) from a raw METAR: the precise T-group (T11281189 = -12.8/-18.9) or else the M13/M19 group."""
+    m = re.search(r'\bT([01])(\d{3})([01])(\d{3})\b', raw or '')
+    if m:
+        return ((-1 if m[1] == '1' else 1) * int(m[2]) / 10, (-1 if m[3] == '1' else 1) * int(m[4]) / 10)
+    m = re.search(r'\s(M?\d{2})/(M?\d{2})?\s', raw or '')
+    if m:
+        f = lambda x: None if not x else (-int(x[1:]) if x.startswith('M') else int(x))
+        return f(m[1]), f(m[2])
+    return None, None
+
+
+def obs_line(p):
+    t = iso(p['timestamp']).astimezone(timezone(timedelta(hours=-7))).strftime('%a %I:%M %p MST')
+    vis = (p.get('visibility') or {}).get('value')
+    tc, dc = (p.get('temperature') or {}).get('value'), (p.get('dewpoint') or {}).get('value')
+    if tc is None or dc is None:            # NWS sometimes hasn't filled these in yet; the raw report has them
+        rt, rd = metar_temps(p.get('rawMessage'))
+        tc = rt if tc is None else tc
+        dc = rd if dc is None else dc
+    fmt = lambda c: '?' if c is None else f'{c2f(c)}F'
+    return (f"{t}: {p.get('textDescription') or 'no weather reported'}, temp {fmt(tc)}, "
+            f"dewpoint {fmt(dc)}, visibility {round(vis / 1609.34) if vis is not None else '?'} mi"
+            + (f" | {p['rawMessage']}" if p.get('rawMessage') else ''))
+
+
+def build_source(d):
+    names = {'KPSO': 'Pagosa Springs airport (KPSO, in town)', 'KDRO': 'Durango (KDRO, west)', 'KCEZ': 'Cortez (KCEZ, far west)',
+             'KFMN': 'Farmington NM (KFMN, southwest)', 'KTEX': 'Telluride (KTEX, northwest)'}
+    obs_txt = '\n'.join(f"{names.get(s, s)}:\n" + ('\n'.join('  ' + obs_line(p) for p in ps) or '  (no data)') for s, ps in d['obs'].items())
+    tab = '\n'.join(f"{k}: next 24 h {v['snow24']} in, next 48 h {v['snow48']} in" + (f" (water {v['water48']} in)" if v.get('water48') is not None else '')
+                    for k, v in d['table'].items())
+    hours = [f"{iso(p['startTime']).astimezone(timezone(timedelta(hours=-7))).strftime('%a %I %p')} {p['temperature']}F, {p['shortForecast']}, precip "
+             f"{((p.get('probabilityOfPrecipitation') or {}).get('value') or 0)}%" for p in d['hr']['periods'][:36]]
+    al = [f"{a['properties']['event']}: {a['properties']['headline']}" for a in d['alerts']]
+    return ('NOW: ' + d['now'].astimezone(timezone(timedelta(hours=-7))).strftime('%A %b %d %Y, %I:%M %p MST') +
+            '\n\nLATEST STATION READINGS (newest first):\n' + obs_txt +
+            '\n\nSNOW TOTALS FOR PAGOSA (town) FROM EACH SOURCE, starting this hour:\n' + tab +
+            '\n\nACTIVE ALERTS:\n' + ('\n'.join(al) or 'None') +
+            '\n\nNWS 7-DAY FORECAST FOR PAGOSA SPRINGS:\n' + '\n'.join(f"{p['name']}: {p['detailedForecast']}" for p in d['fc']['periods']) +
+            '\n\nNWS HOURLY, NEXT 36 HOURS (Pagosa time, MST):\n' + '\n'.join(hours) +
+            '\n\nNWS GRAND JUNCTION FORECASTER DISCUSSION (whole region):\n' + afd_core(d['afd'].get('productText')))
+
+
+PROMPT = """You are making the forecast for a local website in Pagosa Springs, Colorado (town about 7,100 ft; Wolf Creek Pass to the northeast).
+Below is live data: station readings in town and upwind, snow totals from the NWS and four computer models, and the NWS forecast and forecaster discussion.
+
+Make your OWN call for snow in town, like an experienced local forecaster would. Weigh the evidence:
+- What is actually happening now: is anything falling in town or upwind (Durango, Cortez, Farmington, Telluride)? A big gap between temperature and dewpoint means dry air, and early snow often evaporates before it reaches the ground.
+- Where the models agree or split, and which fits the current readings. The HRRR is short-range and high-detail; the others see further ahead.
+- Local quirks: the nearest radars (Grand Junction, Albuquerque) can't see low-level snow over Pagosa well; showers and narrow bands can hit one spot hard and miss the next.
+You may go below every source if the evidence says so, but don't go above the wettest source.
+If no snow is expected, say so and give zeros.
+
+Also write a short plain-English forecast for the next few days (temperatures, wind, cold, roads), using the NWS numbers.
+
+Rules: use only the data below. Any temperature or other number in your text must be copied from the data or be one of your own snow numbers. Write other quantities in words. Friendly and direct, no hype, no emoji.
+
+Reply with JSON only:
+{"headline": "<at most 12 words>",
+ "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
+ "confidence": "low" | "medium" | "high",
+ "why": ["<reason, at most 25 words>", ... up to 4],
+ "summary": "<the next few days, at most 90 words>",
+ "watch_for": "<one sentence, or empty string>"}
+
+DATA:
+"""
+
+
+def ask_claude(source):
+    body = json.dumps({'model': MODEL, 'max_tokens': MAX_TOKENS, 'messages': [{'role': 'user', 'content': PROMPT + source}]}).encode()
+    req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=body, headers={
+        'x-api-key': os.environ['ANTHROPIC_API_KEY'], 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        resp = json.loads(r.read().decode('utf-8'))
+    if resp.get('stop_reason') == 'max_tokens':
+        raise RuntimeError(f'Claude ran out of room (max_tokens {MAX_TOKENS}) before finishing its answer')
+    text = ''.join(b.get('text', '') for b in resp.get('content', []) if b.get('type') == 'text').strip()
+    text = re.sub(r'^```(?:json)?\s*|\s*```$', '', text)
+    return json.loads(text), resp.get('usage', {})
+
+
+NUM = re.compile(r'(?<![\w.])-?\d+(?:\.\d+)?')
+
+
+def num_forms(x):
+    """'0.5', '.5', '0.50'... all the ways a snow number might be written."""
+    x = float(x)
+    out = {f'{x:g}', f'{x:.1f}', f'{x:.2f}'}
+    out |= {s[1:] for s in out if s.startswith('0.')}
+    if x == int(x):
+        out.add(str(int(x)))
+    return out
+
+
+def check(ai, source, table):
+    res = []
+    ok_shape = (isinstance(ai, dict) and all(isinstance(ai.get(k), str) for k in ('headline', 'summary', 'watch_for', 'confidence'))
+                and isinstance(ai.get('why'), list) and isinstance(ai.get('snow'), dict))
+    res.append((ok_shape, 'reply has the expected fields'))
+    if not ok_shape:
+        return res
+    for k, lim in (('headline', 15), ('summary', 120), ('watch_for', 40)):
+        res.append((len(ai[k].split()) <= lim, f'{k} is {lim} words or fewer'))
+    res.append((1 <= len(ai['why']) <= 4 and all(isinstance(w, str) and len(w.split()) <= 35 for w in ai['why']), 'why: 1-4 short reasons'))
+    res.append((ai['confidence'] in ('low', 'medium', 'high'), 'confidence is low/medium/high'))
+    allowed = set(NUM.findall(source))
+    allowed |= {n.lstrip('-') for n in allowed}
+    for win in ('next24', 'next48'):
+        s = ai['snow'].get(win) or {}
+        try:
+            lo, best, hi = (float(s[k]) for k in ('low', 'best', 'high'))
+        except Exception:
+            res.append((False, f'{win}: low/best/high are numbers'))
+            continue
+        res.append((0 <= lo <= best <= hi, f'{win}: 0 <= low {lo:g} <= best {best:g} <= high {hi:g}'))
+        col = 'snow24' if win == 'next24' else 'snow48'
+        wettest = max([v[col] for v in table.values() if v.get(col) is not None] or [0])
+        res.append((best <= wettest + 0.5, f'{win}: best {best:g} is no more than wettest source {wettest:g} + 0.5'))
+        res.append((hi <= max(wettest * 1.5, wettest + 1), f'{win}: high {hi:g} is within reach of wettest source {wettest:g}'))
+        for x in (lo, best, hi):
+            allowed |= num_forms(x)
+    text = ' '.join([ai['headline'], ai['summary'], ai['watch_for']] + ai['why'])
+    for n in NUM.findall(text):
+        res.append((n in allowed, f'number {n} in text comes from the data or its own estimate'))
+    return res
+
+
+def main():
+    d = gather()
+    source = build_source(d)
+    if not os.environ.get('ANTHROPIC_API_KEY'):
+        print('No ANTHROPIC_API_KEY set, so this is a dry run. This is what Claude would be given:\n')
+        print(source)
+        return 0
+    ai, usage = ask_claude(source)
+    results = check(ai, source, d['table'])
+    for ok, what in results:
+        print(('ok   ' if ok else 'FAIL ') + what)
+    if not all(ok for ok, _ in results):
+        print('Not publishing; keeping the previous forecast.\n' + json.dumps(ai, indent=2))
+        return 1
+
+    home = (d['obs'].get(HOME) or [{}])[0]
+    out = {
+        'generated': d['now'].strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'model': MODEL,
+        'nws_updated': d['nws_updated'],
+        'afd_issued': d['afd_issued'],
+        'headline': ai['headline'].strip(),
+        'snow': {w: {k: round(float(ai['snow'][w][k]), 1) for k in ('low', 'best', 'high')} for w in ('next24', 'next48')},
+        'confidence': ai['confidence'],
+        'why': [w.strip() for w in ai['why']],
+        'summary': ai['summary'].strip(),
+        'watch_for': ai['watch_for'].strip(),
+        'sources': d['table'],
+        'now': {'time': home.get('timestamp'), 'temp_f': c2f((home.get('temperature') or {}).get('value')),
+                'dewpoint_f': c2f((home.get('dewpoint') or {}).get('value')), 'text': home.get('textDescription') or ''},
+    }
+    with open(OUT, 'w', encoding='utf-8') as f:
+        json.dump(out, f, indent=2, ensure_ascii=False); f.write('\n')
+
+    # keep a running log so storms can be scored against what actually fell
+    try:
+        log = json.load(open(LOG, encoding='utf-8'))
+    except Exception:
+        log = []
+    log.append({k: out[k] for k in ('generated', 'model', 'snow', 'confidence', 'sources')})
+    with open(LOG, 'w', encoding='utf-8') as f:
+        json.dump(log[-1500:], f, separators=(',', ':')); f.write('\n')
+
+    print(f"Saved. Tokens in/out: {usage.get('input_tokens')}/{usage.get('output_tokens')}")
+    print(json.dumps(out, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

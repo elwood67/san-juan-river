@@ -1,0 +1,40 @@
+name: Claude's Pagosa forecast
+
+on:
+  schedule:
+    # 5 am, noon and 6 pm in Pagosa. GitHub's clock is UTC: Colorado is UTC-7 in winter, so these
+    # run an hour later (6 am, 1 pm, 7 pm) while daylight saving is on. GitHub may start them a few minutes late.
+    - cron: '0 12 * * *'
+    - cron: '0 19 * * *'
+    - cron: '0 1 * * *'
+  workflow_dispatch:           # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ai-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Gather live data and ask Claude
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
+        run: python3 scripts/ai_forecast.py
+
+      - name: Save it to the repo
+        run: |
+          git add ai-forecast.json ai-forecast-log.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Claude forecast $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase
+          git push

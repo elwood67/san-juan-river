@@ -159,6 +159,33 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .avy-link{margin:12px 0 0;font-weight:600}
 .avy-link a{color:var(--water)}
 .pb-lead{margin:-2px 0 10px}
+.wx-ai{border:1.5px solid color-mix(in srgb,var(--water) 45%,var(--line));background:color-mix(in srgb,var(--water) 6%,var(--panel));border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.wx-head{font:700 clamp(19px,3.4vw,24px)/1.2 var(--display);margin:4px 0 10px}
+.wx-snow{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.wx-tile{flex:1 1 128px;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 12px}
+.wx-tile .k{font:600 11.5px/1.2 var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.wx-tile .v{font:700 28px/1.15 var(--display)}
+.wx-tile .v small{font:500 13px var(--body);color:var(--muted);margin-left:4px}
+.wx-tile .r{font-size:13px;color:var(--muted)}
+.wx-why{margin:0 0 8px;padding-left:20px}
+.wx-why li{margin:2px 0}
+.wx-sum{margin:6px 0}
+.wx-watch{margin:6px 0;font-weight:600}
+.wx-watch:empty,.wx-why:empty{display:none}
+.wx-ai details{margin-top:8px}
+.wx-ai summary{cursor:pointer;font-weight:600;color:var(--water)}
+.wx-ai tr.me td{font-weight:700;background:color-mix(in srgb,var(--water) 10%,var(--panel))}
+.wx-alert{border-left:4px solid var(--mod);background:color-mix(in srgb,var(--mod) 10%,var(--panel));padding:8px 12px;border-radius:6px;margin-bottom:10px}
+.wx-alert b{color:var(--mod)}
+.wx-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+.wx-day{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13.5px}
+.wx-day .n{font-weight:700}
+.wx-day .t{font:700 20px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.wx-day .t span{color:var(--muted);font-weight:500;font-size:16px}
+.wx-day .p{color:var(--water);font-weight:600}
+.wx-det{margin-top:10px}
+.wx-det summary{cursor:pointer;font-weight:600;color:var(--water)}
+.wx-det p{margin:6px 0}
 .pb-wrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:10px}
 table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 .pb th{font:600 11.5px/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -264,7 +291,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
       <span class="off-asof">Phone numbers from Town and County notices, Nov 1, 2026. Readings can lag or stop during a flood (this gauge went offline for 4½ hours at the Oct 23 crest), and forecasts change.</span>
     </div>
   </details>
-  <nav class="jump" aria-label="Sections"><a href="#sec-river">River</a><a href="#flowBox">Flow year</a><a href="#floodmap">Flood map</a><a href="#snowcard">Snowpack</a><a href="#snowmap">Snow map</a><a href="#avy">Avalanche</a><a href="#powder">Powder board</a></nav>
+  <nav class="jump" aria-label="Sections"><a href="#sec-river">River</a><a href="#flowBox">Flow year</a><a href="#floodmap">Flood map</a><a href="#sec-weather">Weather</a><a href="#snowcard">Snowpack</a><a href="#snowmap">Snow map</a><a href="#avy">Avalanche</a><a href="#powder">Powder board</a></nav>
 
   <div class="sec-head" id="sec-river"><h2>The River</h2><span>San Juan at Pagosa Springs · live gauge, forecast and flood map</span></div>
   <div class="readout">
@@ -339,6 +366,27 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
       <li>The 1911 level was measured on an older gauge datum, so its line here is approximate.</li>
       <li>Above about 18 ft these are what-ifs beyond anything recorded. Read them as the ground that sits that high above the river, not as a forecast: at those levels side creeks, bridges and the valley shape matter more than this model allows.</li>
     </ul>
+  </section>
+
+  <div class="sec-head" id="sec-weather"><h2>The Weather</h2><span>Pagosa Springs forecast</span></div>
+  <section class="card" id="weather">
+    <h2>Pagosa weather</h2>
+    <div id="wxAlerts"></div>
+    <div class="wx-ai" id="wxAi" hidden>
+      <div class="eyebrow">Claude's call · AI estimate</div>
+      <div class="wx-head" id="wxHead"></div>
+      <div class="wx-snow" id="wxSnow"></div>
+      <ul class="wx-why" id="wxWhy"></ul>
+      <p class="wx-sum" id="wxSum"></p>
+      <p class="wx-watch" id="wxWatch"></p>
+      <details><summary>Compare with the NWS and the computer models</summary>
+        <div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Snow in town</th><th>Next 24 h</th><th>Next 48 h</th></tr></thead><tbody id="wxCmp"></tbody></table></div>
+      </details>
+      <p class="cap" id="wxAiCap"></p>
+    </div>
+    <div class="wx-days" id="wxDays"><div class="pb-dim">Loading the National Weather Service forecast…</div></div>
+    <details class="wx-det"><summary>NWS forecast in words</summary><div id="wxDet"></div></details>
+    <p class="cap" id="wxCap"></p>
   </section>
 
   <div class="sec-head" id="sec-snow"><h2>The Snow</h2><span>Wolf Creek, the San Juans and Colorado ski areas</span></div>
@@ -1348,6 +1396,74 @@ function seasonChart(svg, y0, cur, prev, normal, peak, unit, avg) {
   }
 }
 
+// ---------- Pagosa weather: Claude's call (written every ~3 h by a GitHub Action) + live NWS 7-day ----------
+const WX = {
+  ai: 'https://raw.githubusercontent.com/elwood67/san-juan-river/main/ai-forecast.json',   // raw copy: updates without a Pages rebuild
+  aiLocal: 'ai-forecast.json',
+  fc: 'https://api.weather.gov/gridpoints/GJT/142,16/forecast',
+  alerts: 'https://api.weather.gov/alerts/active?point=37.2694,-107.0098',
+  page: 'https://forecast.weather.gov/MapClick.php?lat=37.2694&lon=-107.0098',
+  maxAgeH: 14   // runs at 5 am, noon and 6 pm; the overnight gap is 11 hours
+};
+const wxEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const inch = v => v == null || !isFinite(v) ? '–' : String(+(+v).toFixed(1));
+async function wxJson(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
+
+function renderWxAi(a) {
+  const box = $('wxAi'), ok = a && a.snow && a.generated && (Date.now() - Date.parse(a.generated)) / 36e5 <= WX.maxAgeH;
+  box.hidden = !ok;
+  if (!ok) return;
+  $('wxHead').textContent = a.headline;
+  const tile = (k, s) => '<div class="wx-tile"><div class="k">' + k + '</div><div class="v">' + inch(s.best) + '<small>in</small></div><div class="r">' +
+    (s.high > 0 ? 'range ' + inch(s.low) + '–' + inch(s.high) + ' in' : 'no snow expected') + '</div></div>';
+  $('wxSnow').innerHTML = tile('Snow in town, next 24 h', a.snow.next24) + tile('Next 48 h', a.snow.next48) +
+    '<div class="wx-tile"><div class="k">Confidence</div><div class="v" style="text-transform:capitalize">' + wxEsc(a.confidence) + '</div><div class="r">Claude\'s own rating</div></div>';
+  $('wxWhy').innerHTML = (a.why || []).map(w => '<li>' + wxEsc(w) + '</li>').join('');
+  $('wxSum').textContent = a.summary || '';
+  $('wxWatch').textContent = a.watch_for || '';
+  $('wxCmp').innerHTML = '<tr class="me"><td class="pb-name">Claude (best guess)</td><td>' + inch(a.snow.next24.best) + '″</td><td>' + inch(a.snow.next48.best) + '″</td></tr>' +
+    Object.entries(a.sources || {}).map(([k, v]) => '<tr><td class="pb-name">' + wxEsc(k) + '</td><td>' + inch(v.snow24) + '″</td><td>' + inch(v.snow48) + '″</td></tr>').join('');
+  const n = a.now || {};
+  $('wxAiCap').textContent = "Claude's own estimate (AI" + (a.model ? ', ' + a.model : '') + '), made ' + fmtTime.format(Date.parse(a.generated)) +
+    ' from live station readings in Pagosa and upwind towns, the NWS forecast and four computer models; it updates three times a day (about 5 am, noon and 6 pm). ' +
+    (n.temp_f != null ? 'Pagosa airport then: ' + n.temp_f + '°F, dewpoint ' + n.dewpoint_f + '°F. ' : '') +
+    'It is an estimate and can be wrong. The National Weather Service forecast below is the official one.';
+}
+
+function renderWxAlerts(al) {
+  const f = (al && al.features) || [];
+  $('wxAlerts').innerHTML = f.map(x => { const ev = x.properties.event || '', hl = x.properties.headline || '';
+    return '<div class="wx-alert"><b>' + wxEsc(ev) + '</b> ' + wxEsc(hl.startsWith(ev) ? hl.slice(ev.length).trim() : hl) +
+    ' <a href="' + WX.page + '" target="_blank" rel="noopener">Details</a></div>'; }).join('');
+}
+
+function renderWxNws(fc, err) {
+  const P = fc && fc.properties && fc.properties.periods;
+  if (!P || !P.length) { $('wxDays').innerHTML = '<div class="pb-dim">Couldn\'t load the NWS forecast' + (err ? ' (' + wxEsc(err) + ')' : '') + '. <a href="' + WX.page + '" target="_blank" rel="noopener">Open it on weather.gov</a>.</div>'; return; }
+  const days = [];
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    if (p.isDaytime) { const n = P[i + 1] && !P[i + 1].isDaytime ? P[++i] : null; days.push({ name: p.name, hi: p.temperature, lo: n && n.temperature, txt: p.shortForecast, pop: Math.max(pop(p), n ? pop(n) : 0) }); }
+    else days.push({ name: p.name, hi: null, lo: p.temperature, txt: p.shortForecast, pop: pop(p) });
+  }
+  function pop(p) { return (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value) || 0; }
+  $('wxDays').innerHTML = days.slice(0, 7).map(d => '<div class="wx-day"><div class="n">' + wxEsc(d.name) + '</div><div class="t">' +
+    (d.hi != null ? d.hi + '°' : '') + (d.lo != null ? '<span>' + (d.hi != null ? ' / ' : 'low ') + d.lo + '°</span>' : '') + '</div><div>' + wxEsc(d.txt) + '</div>' +
+    (d.pop >= 10 ? '<div class="p">' + d.pop + '% chance</div>' : '') + '</div>').join('');
+  $('wxDet').innerHTML = P.map(p => '<p><b>' + wxEsc(p.name) + ':</b> ' + wxEsc(p.detailedForecast) + '</p>').join('');
+  const up = fc.properties.updateTime || fc.properties.updated;
+  $('wxCap').innerHTML = 'National Weather Service forecast for Pagosa Springs' + (up ? ', updated ' + fmtTime.format(Date.parse(up)) : '') +
+    '. <a href="' + WX.page + '" target="_blank" rel="noopener">Full forecast on weather.gov</a>.';
+}
+
+async function loadWx() {
+  const bust = '?t=' + Math.floor(Date.now() / 3e5);
+  const [ai, fc, al] = await Promise.allSettled([wxJson(WX.ai + bust).catch(() => wxJson(WX.aiLocal + bust)), wxJson(WX.fc), wxJson(WX.alerts)]);
+  renderWxAlerts(al.status === 'fulfilled' ? al.value : null);
+  renderWxNws(fc.status === 'fulfilled' ? fc.value : null, fc.status === 'rejected' ? (fc.reason && fc.reason.message) : '');
+  renderWxAi(ai.status === 'fulfilled' ? ai.value : null);
+}
+
 // USGS daily mean flow (cfs) -> this season, last season, and the per-day median of the last AVG_YEARS complete seasons
 function parseDaily(text, todayIso) {
   const rows = text.split('\n').filter(l => l && !l.startsWith('#'));
@@ -1889,6 +2005,7 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
   liveRefresh();
   // New readings arrive about once an hour (USGS a bit after :10, NWS at :24), so refresh at :27.
   loadExtras();
+  loadWx(); setInterval(() => { if (!document.hidden) loadWx(); }, 30 * 6e4);
   const tick = () => { if (!document.hidden) { liveRefresh(); if (Date.now() - norm.at > 6 * 36e5) loadExtras(); } };
   (function schedule() { setTimeout(() => { tick(); schedule(); }, msToNext27(new Date())); })();
   setInterval(renderMode, 60 * 1000);
