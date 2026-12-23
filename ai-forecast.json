@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-23T21:46:48Z",
+  "generated": "2026-12-23T23:38:59Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-23T20:41:44+00:00",
-  "afd_issued": "2026-12-23T17:57:00+00:00",
-  "headline": "Flurries this afternoon, no accumulation, then a bitterly cold night",
+  "nws_updated": "2026-12-23T22:46:52+00:00",
+  "afd_issued": "2026-12-23T23:29:00+00:00",
+  "headline": "Snow is done in town; bitter cold tonight near -10",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "The airport's raw reports show light snow at 01:35 PM and 01:55 PM, but visibility stayed at 10 miles, so these are just flurries.",
-    "Dewpoint in town jumped from -9F to 7F since late morning, letting some flakes reach the ground, but moisture is shallow.",
-    "Upwind, Durango, Cortez and Farmington report no snow and have dry air, so nothing organized is heading our way.",
-    "The NWS and all four models show 0.0 inches through 48 hours, and the main storm has moved onto the Plains."
+    "The airport reported light snow as late as 2:35 PM, but visibility stayed at 10 miles and it has since stopped.",
+    "Air is drying fast: 16F with a dewpoint of -13F at 3:55 PM, so stray flakes should evaporate.",
+    "Upwind, Durango and Cortez are clear and Farmington is mostly clear, all with dry air.",
+    "The NWS, HRRR, model blend, European and GFS all show 0.0 inches through 48 hours."
   ],
-  "summary": "Any flurries should fade by evening, with a dusting at most. Skies clear tonight and it turns bitterly cold, with a low around -10 and wind chills as low as -16. Patchy fog is possible before 8am Thursday, then sunny with a high near 29. Thursday night drops to around 3 with areas of fog. Christmas Day is mostly sunny, near 39, with light wind. The weekend stays dry in town, with highs near 39 Saturday and 41 Sunday. Watch for slick spots on roads during the cold, foggy mornings.",
-  "watch_for": "A passing flurry could briefly whiten the ground this afternoon, and freezing fog could leave frost on roads early Thursday.",
+  "summary": "Skies clear tonight and it gets very cold, with a low around -10 and wind chills as low as -16. Patchy fog is possible after 4 AM Thursday, then sunny with a high near 29. Thursday night drops to around 3 with areas of fog. Christmas Day is milder and mostly sunny, near 39. The weekend stays dry in town, with highs near 39 Saturday and 41 Sunday. Any leftover snow or slush on roads will freeze hard tonight, so take it slow early Thursday.",
+  "watch_for": "Freezing fog could leave slick spots and poor visibility early Thursday and again early Christmas morning, especially in low spots near the river.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "now": {
-    "time": "2026-12-23T20:55:00+00:00",
+    "time": "2026-12-23T22:55:00+00:00",
     "temp_f": 16,
-    "dewpoint_f": 7,
+    "dewpoint_f": null,
     "text": ""
   }
 }
