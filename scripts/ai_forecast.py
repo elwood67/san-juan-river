@@ -33,6 +33,7 @@ WC = {'lat': 37.4640, 'lon': -106.7840, 'grid': 'PUB/16,35', 'snotel': '874:CO:S
 # "On this day in Pagosa": the downtown NWS co-op weather station (daily records Dec 1906 - Jan 2020)
 # and the USGS river gauge in town (daily averages since Oct 1935)
 HIST = {'coop': '056258', 'usgs': '09342500'}
+OTD_VERSION = 2   # bump to make today's "on this day" be rewritten once (v2: stale river readings are no longer shown as current)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT, LOG = os.path.join(ROOT, 'ai-forecast.json'), os.path.join(ROOT, 'ai-forecast-log.json')
 UA = {'User-Agent': '(Pagosa River & Snow, github.com/elwood67/san-juan-river)', 'Accept': 'application/geo+json'}
@@ -215,10 +216,15 @@ def gather_history(now):
             try:
                 iv = get(f"https://waterservices.usgs.gov/nwis/iv/?format=json&sites={HIST['usgs']}&parameterCd=00060", headers={'User-Agent': UA['User-Agent']})
                 last = iv['value']['timeSeries'][0]['values'][0]['value'][-1]
-                q = float(last['value'])
-                t = iso(last['dateTime']).astimezone(timezone(timedelta(hours=-7))).strftime('%I:%M %p')
-                above = sum(1 for v in srt if v < q)
-                L(f'- Right now ({t} reading): {fmt(round(q))} cfs, more than the daily average on {label} in {above} of those {n} years')
+                q, when = float(last['value']), iso(last['dateTime'])
+                t = when.astimezone(timezone(timedelta(hours=-7))).strftime('%a %b %d, %I:%M %p MST')
+                age_h = (now - when).total_seconds() / 3600
+                if age_h <= 3:
+                    above = sum(1 for v in srt if v < q)
+                    L(f'- Current reading ({t}): {fmt(round(q))} cfs, more than the daily average on {label} in {above} of those {n} years')
+                else:   # e.g. the gauge iced up in the cold: don't present an old reading as today's
+                    L(f'- No current river reading: the gauge has not reported since {t} (about {round(age_h)} hours ago), '
+                      f'so do not compare today\'s river with the record.')
             except Exception as e:
                 print(f'(live river reading unavailable: {e})')
         return h if len(h['lines']) > 1 else None
@@ -439,7 +445,8 @@ def main():
     except Exception:
         old = {}
     today = d['now'].astimezone(timezone(timedelta(hours=-7))).strftime('%Y-%m-%d')
-    otd = old.get('on_this_day') if (old.get('on_this_day') or {}).get('date') == today else None   # already written today: reuse it
+    o = old.get('on_this_day') or {}
+    otd = o if (o.get('date') == today and o.get('v') == OTD_VERSION) else None   # already written today (by this version): reuse it
     hist = None if otd else gather_history(d['now'])
     if hist:
         source += history_source(hist)
@@ -470,7 +477,7 @@ def main():
             for ok, what in ores:
                 print(('ok   ' if ok else 'FAIL ') + what)
             if all(ok for ok, _ in ores):
-                otd = {'date': hist['date'], 'label': hist['label'], 'text': ai['on_this_day'].strip()}
+                otd = {'date': hist['date'], 'label': hist['label'], 'text': ai['on_this_day'].strip(), 'v': OTD_VERSION}
             else:
                 print('"On this day" failed its checks, so it is left out; the next run today will try again.')
         else:
