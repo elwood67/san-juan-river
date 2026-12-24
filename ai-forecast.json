@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-24T14:51:45Z",
+  "generated": "2026-12-24T15:08:46Z",
   "model": "claude-opus-5-6",
   "nws_updated": "2026-12-24T07:46:16+00:00",
   "afd_issued": "2026-12-24T11:53:00+00:00",
-  "headline": "Dry and sunny through Christmas after a bitterly cold start",
+  "headline": "Clear, bitterly cold start, then a dry and milder Christmas",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "The airport is clear at -4F with a dewpoint of -9F, so the air is very dry.",
-    "Durango, Cortez, Farmington and Telluride all report clear skies, with nothing falling upwind.",
-    "The NWS and all four models agree on 0.0 inches through the next 48 hours.",
-    "Friday night's weak system is aimed at the central mountains, not Pagosa."
+    "Skies are clear in town and at Durango, Cortez, Farmington and Telluride, with nothing falling upwind.",
+    "The NWS forecast and all four models show 0.0 inches in town through 48 hours.",
+    "The air is very dry, with dewpoints below zero at nearly every station this morning.",
+    "Weekend systems are weak and aimed at the northern and central Colorado mountains, not Pagosa."
   ],
-  "summary": "No snow is expected in town through Christmas. Today is sunny with a high near 29 and light wind. Tonight drops to around 5, with patchy fog late. Christmas Day is mostly sunny and milder, near 40. The weekend stays dry, with highs of 39 Saturday and 41 Sunday and cold nights in the single digits. No new snow for the roads, but watch for leftover slick spots and patchy morning fog. Tuesday brings a slight chance of snow showers, with little or no accumulation.",
-  "watch_for": "Bitter cold early this morning and patchy fog again before 8am on Christmas could make for a slow start on the roads.",
+  "summary": "The airport was at -4F this morning, but sunshine lifts us to near 29 today. Tonight drops to around 5 with patchy fog possible after 2am. Christmas Day looks mostly sunny and milder, near 40, with light wind. The weekend stays dry, with highs near 39 Saturday and 41 Sunday and nights in the single digits. No new snow is expected on the roads, but watch for leftover slick spots and patchy morning fog. The next slight chance of snow showers is Tuesday, with little or no accumulation.",
+  "watch_for": "Patchy fog early this morning and again before 8am Christmas Day could briefly cut visibility and leave frosty spots on the roads.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -43,7 +43,7 @@
     "European": {
       "snow24": 0.0,
       "snow48": 0.0,
-      "water48": -0.0
+      "water48": 0.0
     },
     "GFS": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "No new snow, but sunny skies and a cold Christmas Eve",
+    "headline": "No new snow, sunny skies and a cold Christmas Eve",
     "confidence": "high",
-    "summary": "No new snow through Christmas. The nearby summit station holds steady at 47 inches deep. Today is sunny with a high near 16 and wind chills as low as -17, so cover up. Christmas Day reaches about 20, with southwest gusts as high as 35 mph. Saturday stays sunny, near 20.",
+    "summary": "No new snow through Christmas. The nearby SNOTEL shows 47 inches on the ground, slowly settling. Today is sunny, near 16, with wind chills as low as -16. Christmas Day reaches near 20, with gusts as high as 35 mph. The weekend looks dry with highs near 20. Tuesday brings a slight chance of light snow showers.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -97,12 +97,13 @@
   "on_this_day": {
     "date": "2026-12-24",
     "label": "December 24",
-    "text": "Christmas Eve hit -34F in 1990, the coldest in the downtown station's records, while 1983 had 32 inches of snow on the ground. This morning's San Juan reading of 121 cfs is well above the 53 cfs median for the date."
+    "text": "Christmas Eve has swung wildly here: downtown hit 56F in both 1906 and 1943, but plunged to -34F in 1990. The deepest snow on the ground for the date was 32 inches in 1983.",
+    "v": 2
   },
   "now": {
-    "time": "2026-12-24T13:55:00+00:00",
+    "time": "2026-12-24T14:35:00+00:00",
     "temp_f": -4,
-    "dewpoint_f": -9,
+    "dewpoint_f": -11,
     "text": "Clear"
   }
 }
