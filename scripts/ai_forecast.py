@@ -34,6 +34,16 @@ WC = {'lat': 37.4640, 'lon': -106.7840, 'grid': 'PUB/16,35', 'snotel': '874:CO:S
 # and the USGS river gauge in town (daily averages since Oct 1935)
 HIST = {'coop': '056258', 'usgs': '09342500'}
 OTD_VERSION = 2   # bump to make today's "on this day" be rewritten once (v2: stale river readings are no longer shown as current)
+# "What's good today": the visitor center's own activity categories, with the id of each one's listing page there
+VP = 'https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id='
+ACTIVITIES = {
+    'Art Experiences': 126, 'ATVs & Jeeps': 8, 'Biking': 9, 'Boating': 10, 'Camping & Backpacking': 11, 'City Parks': 134,
+    'Cross Country Skiing': 32, 'Cultural Experiences': 101, 'Disc Golf': 12, 'Dog Sled Tours': 132, 'Escape Room': 141,
+    'Fall Foliage': 13, 'Fat Biking': 133, 'Fishing': 15, 'Floating / Tubing': 16, 'Galleries': 58, 'Golf': 17, 'Hiking': 18,
+    'Historic Trains': 102, 'Horseback Riding': 19, 'Hot Air Balloons': 20, 'Hot Springs': 21, 'Ice Fishing': 33,
+    'Outfitters & Guides': 139, 'Paddle Boarding': 27, 'Photography': 106, 'Rafting & Kayaking': 28, 'Rock Climbing': 124,
+    'Running': 24, 'Scenic Drives': 25, 'Skateboarding': 140, 'Skiing / Snowboarding': 37, 'Sledding / Tubing': 35,
+    'Sleigh & Wagon Rides': 36, 'Snowmobiling': 38, 'Snowshoeing': 39, 'Theatre': 99, 'Wildlife Viewing': 29, 'Yurt': 30}
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT, LOG = os.path.join(ROOT, 'ai-forecast.json'), os.path.join(ROOT, 'ai-forecast-log.json')
 UA = {'User-Agent': '(Pagosa River & Snow, github.com/elwood67/san-juan-river)', 'Accept': 'application/geo+json'}
@@ -90,6 +100,32 @@ def open_meteo(lat, lon):
                % (lat, lon, ','.join(MODELS)), headers={'User-Agent': UA['User-Agent']})
 
 
+def gather_river(now):
+    """Current San Juan flow in town vs the normal range for today's date (USGS). Lines of text, or [] if unavailable."""
+    out = []
+    try:
+        iv = get(f"https://waterservices.usgs.gov/nwis/iv/?format=json&sites={HIST['usgs']}&parameterCd=00060", headers={'User-Agent': UA['User-Agent']})
+        last = iv['value']['timeSeries'][0]['values'][0]['value'][-1]
+        q, when = float(last['value']), iso(last['dateTime'])
+        age_h = (now - when).total_seconds() / 3600
+        t = when.astimezone(timezone(timedelta(hours=-7))).strftime('%a %b %d, %I:%M %p MST')
+        if age_h <= 3:
+            out.append(f'Current flow ({t}): {round(q):g} cfs')
+        else:
+            out.append(f'No current reading: the gauge has not reported since {t} (about {round(age_h)} hours ago; often ice in deep cold)')
+        den = now.astimezone(timezone(timedelta(hours=-7)))
+        rows = [l.split('\t') for l in get_text(f"https://waterservices.usgs.gov/nwis/stat/?format=rdb&sites={HIST['usgs']}"
+                                                   '&statReportType=daily&statTypeCd=all&parameterCd=00060').splitlines() if l and not l.startswith('#')]
+        h = rows[0]; ix = {k: h.index(k) for k in ('month_nu', 'day_nu', 'p25_va', 'p50_va', 'p75_va')}
+        for c in rows[2:]:
+            if int(c[ix['month_nu']]) == den.month and int(c[ix['day_nu']]) == den.day:
+                out.append(f"Normal for {den.strftime('%B')} {den.day} (USGS, all years): middle half {float(c[ix['p25_va']]):g} to {float(c[ix['p75_va']]):g} cfs, median {float(c[ix['p50_va']]):g} cfs")
+                break
+    except Exception as e:
+        print(f'(river data for the picks unavailable: {e})')
+    return out
+
+
 def gather_wolf_creek(now, start):
     """Everything for the Wolf Creek call. Any failure returns None so the town forecast still goes out."""
     try:
@@ -140,7 +176,7 @@ def gather():
     # ---- numbers computed here, not by Claude ----
     start = now.replace(minute=0, second=0, microsecond=0)
     table = model_table(grid['snowfallAmount']['values'], open_meteo(LAT, LON), start)
-    return dict(now=now, fc=fc, hr=hr, afd=afd, alerts=alerts, obs=obs, table=table, wc=gather_wolf_creek(now, start),
+    return dict(now=now, fc=fc, hr=hr, afd=afd, alerts=alerts, obs=obs, table=table, wc=gather_wolf_creek(now, start), river=gather_river(now),
                 nws_updated=fc.get('updateTime') or fc.get('updated') or '', afd_issued=afd.get('issuanceTime', ''))
 
 
@@ -281,11 +317,14 @@ def build_source(d):
     return ('NOW: ' + d['now'].astimezone(timezone(timedelta(hours=-7))).strftime('%A %b %d %Y, %I:%M %p MST') +
             '\n\nLATEST STATION READINGS (newest first):\n' + obs_txt +
             '\n\nSNOW TOTALS FOR PAGOSA (town) FROM EACH SOURCE, starting this hour:\n' + tab +
+            '\n\nSAN JUAN RIVER IN TOWN (USGS gauge):\n' + ('\n'.join(d.get('river') or []) or 'No river data') +
             '\n\nACTIVE ALERTS:\n' + ('\n'.join(al) or 'None') +
             '\n\nNWS 7-DAY FORECAST FOR PAGOSA SPRINGS:\n' + '\n'.join(f"{p['name']}: {p['detailedForecast']}" for p in d['fc']['periods']) +
             '\n\nNWS HOURLY, NEXT 36 HOURS (Pagosa time, MST):\n' + '\n'.join(hours) +
             '\n\nNWS GRAND JUNCTION FORECASTER DISCUSSION (whole region):\n' + afd_core(d['afd'].get('productText')) +
-            (wc_source(d['wc']) if d.get('wc') else ''))
+            (wc_source(d['wc']) if d.get('wc') else '') +
+            '\n\n========== ACTIVITY LIST for "what\'s good today" (the visitor center\'s categories; pick only from these, spelled exactly) ==========\n' +
+            '; '.join(ACTIVITIES))
 
 
 def table_text(table):
@@ -327,6 +366,12 @@ the same careful way (weigh the SNOTEL station's recent depth and water changes,
 very different from town, so don't mix the two). Same limits: don't go above the wettest Wolf Creek source. If there is no
 such section, set "wolf_creek" to null.
 
+WHAT'S GOOD TODAY: pick the three to five activities from the ACTIVITY LIST that suit today best in Pagosa, given the
+weather, snow, river and the time of year, for locals and visitors. Only pick things that really happen in Pagosa at this
+time of year. Give each a short reason tied to today's conditions (at most 20 words). Never call the river, ice, roads or
+backcountry "safe", and don't give safety advice; say what conditions are like and let people decide. Use the activity
+names exactly as listed.
+
 ON THIS DAY: if the data has an ON THIS DAY IN PAGOSA section, write one or two sentences (at most 60 words) for locals
 about the most interesting fact or two in it: a record, a big snow, how today's river compares. Use only facts from that
 section, with their years. Warm and plain, no exclamation marks. If there is no such section, set "on_this_day" to null.
@@ -342,7 +387,8 @@ Reply with JSON only:
                 "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
                 "confidence": "low" | "medium" | "high",
                 "summary": "<conditions for skiers over the next few days: new snow, cold, wind; at most 60 words>"},
- "on_this_day": "<one or two sentences, or null>"}
+ "on_this_day": "<one or two sentences, or null>",
+ "picks": [{"activity": "<exact name from the ACTIVITY LIST>", "why": "<at most 20 words>"}, ... three to five]}
 
 DATA:
 """
@@ -405,6 +451,25 @@ def check_wc(w, source, wc_table):
     snow_checks(w['snow'], wc_table, res, allowed, 'Wolf Creek ')
     for n in NUM.findall(w['headline'] + ' ' + w['summary']):
         res.append((n in allowed, f'Wolf Creek number {n} comes from the data or its own estimate'))
+    return res
+
+
+def check_picks(picks, source):
+    """Checks for "what's good today"; failing them drops only the picks."""
+    res = [(isinstance(picks, list) and 3 <= len(picks) <= 5 and all(isinstance(p, dict) for p in picks), 'picks: three to five')]
+    if not res[0][0]:
+        return res
+    names = [p.get('activity') for p in picks]
+    res.append((all(n in ACTIVITIES for n in names), 'picks: every activity is on the visitor-center list (' + ', '.join(map(str, names)) + ')'))
+    res.append((len(set(names)) == len(names), 'picks: no repeats'))
+    allowed = set(NUM.findall(source)) | {n.lstrip('-') for n in NUM.findall(source)}
+    for p in picks:
+        w = p.get('why')
+        res.append((isinstance(w, str) and 0 < len(w.split()) <= 25, f"picks: reason for {p.get('activity')} is short"))
+        if isinstance(w, str):
+            res.append((not re.search(r'\bsafe(ly|ty)?\b', w, re.I), f"picks: no safety claims in {p.get('activity')}"))
+            for n in NUM.findall(w):
+                res.append((n in allowed, f"picks: number {n} comes from the data"))
     return res
 
 
@@ -471,6 +536,15 @@ def main():
             print('Wolf Creek call failed its checks, so it is left out this time (town forecast still published):\n' + json.dumps(ai['wolf_creek'], indent=2))
     elif d.get('wc'):
         print('Claude gave no Wolf Creek call this time.')
+    picks = None
+    if ai.get('picks') is not None:
+        pres = check_picks(ai['picks'], source)
+        for ok, what in pres:
+            print(('ok   ' if ok else 'FAIL ') + what)
+        if all(ok for ok, _ in pres):
+            picks = [{'activity': p['activity'], 'why': p['why'].strip(), 'link': VP + str(ACTIVITIES[p['activity']])} for p in ai['picks']]
+        else:
+            print('"What\'s good today" failed its checks, so it is left out this time.')
     if hist:
         if ai.get('on_this_day') is not None:
             ores = check_otd(ai['on_this_day'], source)
@@ -501,6 +575,7 @@ def main():
             'snow': {w: {k: round(float(ai['wolf_creek']['snow'][w][k]), 1) for k in ('low', 'best', 'high')} for w in ('next24', 'next48')},
             'sources': d['wc']['table']},
         'on_this_day': otd,
+        'picks': picks,
         'now': {'time': home.get('timestamp'), 'temp_f': c2f((home.get('temperature') or {}).get('value')),
                 'dewpoint_f': c2f((home.get('dewpoint') or {}).get('value')), 'text': home.get('textDescription') or ''},
     }

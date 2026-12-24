@@ -189,6 +189,13 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-day .w{color:var(--muted);font-size:12.5px}
 .wx-late-note{margin:6px 0 2px;padding:6px 10px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--mod);background:color-mix(in srgb,var(--mod) 12%,var(--panel))}
 .wx-ai.wx-late{opacity:.85}
+.today h2{margin:2px 0 10px}
+.td-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:6px}
+.td-pick{border:1px solid var(--line);border-top:3px solid var(--act);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
+.td-pick .n{font:700 17px/1.2 var(--display)}
+.td-pick .w{font-size:14.5px;line-height:1.4;flex:1}
+.td-pick a{font-size:13px;font-weight:600;color:var(--water);text-decoration:none}
+.td-pick a:hover{text-decoration:underline}
 .wx-otd{border:1px solid var(--line);border-left:4px solid var(--act);border-radius:10px;padding:10px 14px;margin-bottom:14px}
 .wx-otd p{margin:4px 0}
 #wxOtdText{font-size:15.5px}
@@ -314,7 +321,15 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
       <span class="off-asof">Phone numbers from Town and County notices, Nov 1, 2026. Readings can lag or stop during a flood (this gauge went offline for 4½ hours at the Oct 23 crest), and forecasts change.</span>
     </div>
   </details>
-  <nav class="jump" aria-label="Sections"><a href="#sec-river">River</a><a href="#flowBox">Flow year</a><a href="#floodmap">Flood map</a><a href="#sec-weather">Weather</a><a href="#snowcard">Snowpack</a><a href="#snowmap">Snow map</a><a href="#avy">Avalanche</a><a href="#powder">Powder board</a></nav>
+  <nav class="jump" aria-label="Sections"><a href="#today">Today</a><a href="#sec-river">River</a><a href="#flowBox">Flow year</a><a href="#floodmap">Flood map</a><a href="#sec-weather">Weather</a><a href="#snowcard">Snowpack</a><a href="#snowmap">Snow map</a><a href="#avy">Avalanche</a><a href="#powder">Powder board</a></nav>
+
+  <section class="card today" id="today" hidden>
+    <div class="eyebrow">Claude's picks · AI estimate<span id="tdUpd"></span></div>
+    <h2>What's good today in Pagosa</h2>
+    <div class="td-grid" id="tdGrid"></div>
+    <p class="cap">Picked by Claude (AI) from today's weather, Wolf Creek snow and river readings; the picks change with conditions.
+      Conditions can change fast: check with outfitters and official sources before you go. "Find places" opens the listings on Visit Pagosa Springs.</p>
+  </section>
 
   <div class="sec-head" id="sec-river"><h2>The River</h2><span>San Juan at Pagosa Springs · live gauge, forecast and flood map</span></div>
   <div class="readout">
@@ -1568,6 +1583,18 @@ async function loadObs() {
   renderObs(summarizeObs(await r.json(), dates));
 }
 
+// "What's good today": Claude's picks from the visitor center's activity list, written with each forecast run
+function renderPicks(a) {
+  const P = a && Array.isArray(a.picks) ? a.picks : null;
+  const age = a && a.generated ? (Date.now() - Date.parse(a.generated)) / 36e5 : Infinity;
+  const show = !!(P && P.length && age <= WX.maxAgeH);   // late picks could be for yesterday's weather, so hide them
+  $('today').hidden = !show;
+  if (!show) return;
+  $('tdUpd').textContent = $('wxUpd').textContent || '';
+  $('tdGrid').innerHTML = P.map(p => '<div class="td-pick"><div class="n">' + wxEsc(p.activity) + '</div><div class="w">' + wxEsc(p.why) + '</div>' +
+    (/^https:\/\/www\.visitpagosasprings\.com\//.test(p.link || '') ? '<a href="' + wxEsc(p.link) + '" target="_blank" rel="noopener">Find places ↗</a>' : '') + '</div>').join('');
+}
+
 function renderOtd(a) {
   const o = a && a.on_this_day, today = new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(Date.now());
   const show = !!(o && o.text && o.date === today);   // only on the day it was written for
@@ -1585,6 +1612,7 @@ async function loadWx() {
   renderWxNws(fc.status === 'fulfilled' ? fc.value : null, fc.status === 'rejected' ? (fc.reason && fc.reason.message) : '');
   renderWxAi(ai.status === 'fulfilled' ? ai.value : null);
   renderOtd(ai.status === 'fulfilled' ? ai.value : null);
+  renderPicks(ai.status === 'fulfilled' ? ai.value : null);
 }
 
 // USGS daily mean flow (cfs) -> this season, last season, and the per-day median of the last AVG_YEARS complete seasons
