@@ -186,6 +186,18 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-det{margin-top:10px}
 .wx-det summary{cursor:pointer;font-weight:600;color:var(--water)}
 .wx-det p{margin:6px 0}
+.wx-day .w{color:var(--muted);font-size:12.5px}
+.wx-wc{margin:12px 0 4px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--water) 35%,var(--line))}
+.wx-wc-h{font:700 17px/1.25 var(--display);margin:4px 0 10px}
+.pb-wxai{border-left:3px solid var(--water);padding:6px 10px;margin-bottom:10px;background:color-mix(in srgb,var(--water) 8%,var(--panel));border-radius:6px}
+.pb-wxai .eyebrow{margin-bottom:2px}
+.pb-wxb{display:inline-block;margin-top:5px;font:600 12px/1 var(--body);padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--water);cursor:pointer}
+.pb-wxb:hover{border-color:var(--water)}
+.pb-wxb[aria-expanded="true"]{background:color-mix(in srgb,var(--water) 14%,var(--panel));border-color:var(--water)}
+.pb tr.pb-wxrow td{white-space:normal;text-align:left;padding:10px 12px 12px;background:color-mix(in srgb,var(--water) 5%,var(--panel))}
+.pb-wx-h{font-weight:700;margin-bottom:8px}
+.pb-wx-h span{font-weight:400;color:var(--muted)}
+.pb-wx .wx-days{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
 .wx-obs{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
 .wx-obs h3{margin:0 0 4px;font:700 17px/1.25 var(--display)}
 .wx-obs .pb td,.wx-obs .pb th{text-align:center}
@@ -379,12 +391,18 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
     <h2>Pagosa weather</h2>
     <div id="wxAlerts"></div>
     <div class="wx-ai" id="wxAi" hidden>
-      <div class="eyebrow">Claude's call · AI estimate</div>
+      <div class="eyebrow">Claude's call · AI estimate<span id="wxUpd"></span></div>
       <div class="wx-head" id="wxHead"></div>
       <div class="wx-snow" id="wxSnow"></div>
       <ul class="wx-why" id="wxWhy"></ul>
       <p class="wx-sum" id="wxSum"></p>
       <p class="wx-watch" id="wxWatch"></p>
+      <div class="wx-wc" id="wxWc" hidden>
+        <div class="eyebrow">Up at Wolf Creek ski area</div>
+        <div class="wx-wc-h" id="wxWcHead"></div>
+        <div class="wx-snow" id="wxWcSnow"></div>
+        <p class="wx-sum" id="wxWcSum"></p>
+      </div>
       <details><summary>Compare with the NWS and the computer models</summary>
         <div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Snow in town</th><th>Next 24 h</th><th>Next 48 h</th></tr></thead><tbody id="wxCmp"></tbody></table></div>
       </details>
@@ -404,7 +422,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
     </div>
   </section>
 
-  <div class="sec-head" id="sec-snow"><h2>The Snow</h2><span>Wolf Creek, the San Juans and Colorado ski areas</span></div>
+  <div class="sec-head" id="sec-snow"><h2>The Snow</h2><span>Wolf Creek, the San Juans and ski areas in Colorado and northern New Mexico</span></div>
   <section class="card" id="snowcard">
     <h2>Wolf Creek snowpack</h2>
     <h3 class="snow-h">Water in the snow</h3>
@@ -423,7 +441,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
     <h2>Where the snow is</h2>
     <div class="sm-bar">
       <div class="fm-chips" id="smModes"><button type="button" data-m="depth" aria-pressed="true">Snow depth (NOAA)</button><button type="button" data-m="sat" aria-pressed="false">Satellite photo (NASA)</button><button type="button" data-m="avy" aria-pressed="false">Avalanche (CAIC)</button></div>
-      <div class="fm-chips" id="smViews"><button type="button" data-v="local" aria-pressed="true">Pagosa area</button><button type="button" data-v="co" aria-pressed="false">All Colorado</button></div>
+      <div class="fm-chips" id="smViews"><button type="button" data-v="local" aria-pressed="true">Pagosa area</button><button type="button" data-v="co" aria-pressed="false">Colorado &amp; NM</button></div>
       <div class="fm-chips" id="smUnits"><button type="button" data-u="depth" aria-pressed="true">Show depth</button><button type="button" data-u="water" aria-pressed="false">Show water</button></div>
       <div class="sm-sat" id="smSatBar" hidden><button type="button" id="smPrev" aria-label="Previous day">◀</button><span id="smDay">…</span><button type="button" id="smNext" aria-label="Next day">▶</button></div>
     </div>
@@ -446,7 +464,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
 
   <section class="card" id="powder">
     <h2>Powder board</h2>
-    <p class="cap pb-lead">Colorado ski areas ranked by snow at the nearest SNOTEL station and the National Weather Service's snowfall forecast for the next 3 and 7 days. Tap a heading button to re-sort.</p>
+    <p class="cap pb-lead">Colorado and northern New Mexico ski areas ranked by snow at the nearest SNOTEL station and the National Weather Service's snowfall forecast for the next 3 and 7 days. Tap a heading button to re-sort.</p>
     <div class="fm-chips" id="pbSort"></div>
     <div class="pb-wrap"><table class="pb">
       <thead><tr><th class="pb-rank"></th><th>Ski area <span class="pb-stn">nearest SNOTEL station</span></th><th>Depth</th><th><span class="lg">New </span>24 h</th><th><span class="lg">New </span>3 d<span class="lg">ays</span></th><th><span class="lg">Forecast</span><span class="sm">Next</span> 3 d<span class="lg">ays</span></th><th>7 d<span class="lg">ays</span></th></tr></thead>
@@ -1424,23 +1442,37 @@ const wxEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const inch = v => v == null || !isFinite(v) ? '–' : String(+(+v).toFixed(1));
 async function wxJson(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }
 
+let wxAiData = null;   // latest fresh "Claude's call", also used by the powder board's Wolf Creek weather panel
 function renderWxAi(a) {
   const box = $('wxAi'), ok = a && a.snow && a.generated && (Date.now() - Date.parse(a.generated)) / 36e5 <= WX.maxAgeH;
   box.hidden = !ok;
+  wxAiData = ok ? a : null;
   if (!ok) return;
   $('wxHead').textContent = a.headline;
+  const g = Date.parse(a.generated), den = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
+  $('wxUpd').textContent = ' · updated ' + (den(g) === den(Date.now()) ? '' : new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short' }).format(g) + ' ') +
+    new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(g).toLowerCase();
   const tile = (k, s) => '<div class="wx-tile"><div class="k">' + k + '</div><div class="v">' + inch(s.best) + '<small>in</small></div><div class="r">' +
     (s.high > 0 ? 'range ' + inch(s.low) + '–' + inch(s.high) + ' in' : 'no snow expected') + '</div></div>';
-  $('wxSnow').innerHTML = tile('Next 24 h in town', a.snow.next24) + tile('Next 48 h', a.snow.next48) +
-    '<div class="wx-tile"><div class="k">Confidence</div><div class="v" style="text-transform:capitalize">' + wxEsc(a.confidence) + '</div><div class="r">Claude\'s own rating</div></div>';
+  const conf = c => '<div class="wx-tile"><div class="k">Confidence</div><div class="v" style="text-transform:capitalize">' + wxEsc(c) + '</div><div class="r">Claude\'s own rating</div></div>';
+  $('wxSnow').innerHTML = tile('Next 24 h in town', a.snow.next24) + tile('Next 48 h', a.snow.next48) + conf(a.confidence);
+  const w = a.wolf_creek && a.wolf_creek.snow ? a.wolf_creek : null;
+  $('wxWc').hidden = !w;
+  if (w) {
+    $('wxWcHead').textContent = w.headline;
+    $('wxWcSnow').innerHTML = tile('Next 24 h at the ski area', w.snow.next24) + tile('Next 48 h', w.snow.next48) + conf(w.confidence);
+    $('wxWcSum').textContent = w.summary || '';
+  }
   $('wxWhy').innerHTML = (a.why || []).map(w => '<li>' + wxEsc(w) + '</li>').join('');
   $('wxSum').textContent = a.summary || '';
   $('wxWatch').textContent = a.watch_for || '';
   $('wxCmp').innerHTML = '<tr class="me"><td class="pb-name">Claude (best guess)</td><td>' + inch(a.snow.next24.best) + '″</td><td>' + inch(a.snow.next48.best) + '″</td></tr>' +
-    Object.entries(a.sources || {}).map(([k, v]) => '<tr><td class="pb-name">' + wxEsc(k) + '</td><td>' + inch(v.snow24) + '″</td><td>' + inch(v.snow48) + '″</td></tr>').join('');
+    Object.entries(a.sources || {}).map(([k, v]) => '<tr><td class="pb-name">' + wxEsc(k) + '</td><td>' + inch(v.snow24) + '″</td><td>' + inch(v.snow48) + '″</td></tr>').join('') +
+    (w ? '<tr><th style="text-align:left;padding-top:14px">Snow at Wolf Creek</th><th></th><th></th></tr><tr class="me"><td class="pb-name">Claude (best guess)</td><td>' + inch(w.snow.next24.best) + '″</td><td>' + inch(w.snow.next48.best) + '″</td></tr>' +
+      Object.entries(w.sources || {}).map(([k, v]) => '<tr><td class="pb-name">' + wxEsc(k) + '</td><td>' + inch(v.snow24) + '″</td><td>' + inch(v.snow48) + '″</td></tr>').join('') : '');
   const n = a.now || {};
   $('wxAiCap').textContent = "Claude's own estimate (AI" + (a.model ? ', ' + a.model : '') + '), made ' + fmtTime.format(Date.parse(a.generated)) +
-    ' from live station readings in Pagosa and upwind towns, the NWS forecast and four computer models; it updates three times a day (about 5 am, noon and 6 pm). ' +
+    ' from live station readings in Pagosa and upwind towns, the NWS forecast and four computer models' + (w ? ', plus the Wolf Creek Summit snow station for the ski area' : '') + '; it updates three times a day (about 5 am, noon and 6 pm). ' +
     (n.temp_f != null ? 'Pagosa airport then: ' + n.temp_f + '°F, dewpoint ' + n.dewpoint_f + '°F. ' : '') +
     'It is an estimate and can be wrong. The National Weather Service forecast below is the official one.';
 }
@@ -1452,19 +1484,23 @@ function renderWxAlerts(al) {
     ' <a href="' + WX.page + '" target="_blank" rel="noopener">Details</a></div>'; }).join('');
 }
 
+// NWS 12-hour periods -> up to 7 day tiles (day paired with the night after it); used by the Pagosa card and the powder board
+function wxDayTiles(P, wind) {
+  const pop = p => (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value) || 0, days = [];
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    if (p.isDaytime) { const n = P[i + 1] && !P[i + 1].isDaytime ? P[++i] : null; days.push({ name: p.name, hi: p.temperature, lo: n && n.temperature, txt: p.shortForecast, pop: Math.max(pop(p), n ? pop(n) : 0), w: p.windSpeed }); }
+    else days.push({ name: p.name, hi: null, lo: p.temperature, txt: p.shortForecast, pop: pop(p), w: p.windSpeed });
+  }
+  return days.slice(0, 7).map(d => '<div class="wx-day"><div class="n">' + wxEsc(d.name) + '</div><div class="t">' +
+    (d.hi != null ? d.hi + '°' : '') + (d.lo != null ? '<span>' + (d.hi != null ? ' / ' : 'low ') + d.lo + '°</span>' : '') + '</div><div>' + wxEsc(d.txt) + '</div>' +
+    (d.pop >= 10 ? '<div class="p">' + d.pop + '% chance</div>' : '') + (wind && d.w ? '<div class="w">Wind ' + wxEsc(d.w) + '</div>' : '') + '</div>').join('');
+}
+
 function renderWxNws(fc, err) {
   const P = fc && fc.properties && fc.properties.periods;
   if (!P || !P.length) { $('wxDays').innerHTML = '<div class="pb-dim">Couldn\'t load the NWS forecast' + (err ? ' (' + wxEsc(err) + ')' : '') + '. <a href="' + WX.page + '" target="_blank" rel="noopener">Open it on weather.gov</a>.</div>'; return; }
-  const days = [];
-  for (let i = 0; i < P.length; i++) {
-    const p = P[i];
-    if (p.isDaytime) { const n = P[i + 1] && !P[i + 1].isDaytime ? P[++i] : null; days.push({ name: p.name, hi: p.temperature, lo: n && n.temperature, txt: p.shortForecast, pop: Math.max(pop(p), n ? pop(n) : 0) }); }
-    else days.push({ name: p.name, hi: null, lo: p.temperature, txt: p.shortForecast, pop: pop(p) });
-  }
-  function pop(p) { return (p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value) || 0; }
-  $('wxDays').innerHTML = days.slice(0, 7).map(d => '<div class="wx-day"><div class="n">' + wxEsc(d.name) + '</div><div class="t">' +
-    (d.hi != null ? d.hi + '°' : '') + (d.lo != null ? '<span>' + (d.hi != null ? ' / ' : 'low ') + d.lo + '°</span>' : '') + '</div><div>' + wxEsc(d.txt) + '</div>' +
-    (d.pop >= 10 ? '<div class="p">' + d.pop + '% chance</div>' : '') + '</div>').join('');
+  $('wxDays').innerHTML = wxDayTiles(P);
   $('wxDet').innerHTML = P.map(p => '<p><b>' + wxEsc(p.name) + ':</b> ' + wxEsc(p.detailedForecast) + '</p>').join('');
   const up = fc.properties.updateTime || fc.properties.updated;
   $('wxCap').innerHTML = 'National Weather Service forecast for Pagosa Springs' + (up ? ', updated ' + fmtTime.format(Date.parse(up)) : '') +
@@ -1712,6 +1748,7 @@ AVY.init();
 const RESORT_SITE = {
   'Arapahoe Basin': 'https://www.arapahoebasin.com/',
   'Aspen Highlands': 'https://www.aspensnowmass.com/',
+  'Angel Fire': 'https://www.angelfireresort.com/',
   'Aspen Mountain': 'https://www.aspensnowmass.com/',
   'Beaver Creek': 'https://www.beavercreek.com/',
   'Breckenridge': 'https://www.breckenridge.com/',
@@ -1726,11 +1763,13 @@ const RESORT_SITE = {
   'Monarch': 'https://www.skimonarch.com/',
   'Powderhorn': 'https://www.powderhorn.com/',
   'Purgatory': 'https://www.purgatory.ski/',
+  'Red River': 'https://www.redriverskiarea.com/',
   'Silverton Mountain': 'https://www.silvertonmountain.com/',
   'Ski Cooper': 'https://www.skicooper.com/',
   'Snowmass': 'https://www.aspensnowmass.com/',
   'Steamboat': 'https://www.steamboat.com/',
   'Sunlight': 'https://www.sunlightmtn.com/',
+  'Taos Ski Valley': 'https://www.skitaos.com/',
   'Telluride': 'https://www.tellurideskiresort.com/',
   'Vail': 'https://www.vail.com/',
   'Winter Park': 'https://www.winterparkresort.com/',
@@ -1762,9 +1801,13 @@ const SM = (() => {
     ['Snowmass', 39.1860, -106.9490, '669:CO:SNTL', 'North Lost Trail', 20.6, 9190], ['Steamboat', 40.4560, -106.7700, '457:CO:SNTL', 'Dry Lake', 8.7, 8240],
     ['Sunlight', 39.3910, -107.3400, '618:CO:SNTL', 'McClure Pass', 29.4, 8760], ['Telluride', 37.9120, -107.8400, '1344:CO:SNTL', 'Alta Lakes', 2.5, 11290],
     ['Vail', 39.6000, -106.3470, '842:CO:SNTL', 'Vail Mountain', 3.4, 10290], ['Winter Park', 39.8710, -105.7830, '1186:CO:SNTL', 'Fool Creek', 7.3, 11130],
-    ['Wolf Creek', 37.4640, -106.7840, '874:CO:SNTL', 'Wolf Creek Summit', 2.3, 10930]
+    ['Wolf Creek', 37.4640, -106.7840, '874:CO:SNTL', 'Wolf Creek Summit', 2.3, 10930],
+    // northern New Mexico (Dec 2026): Taos and Angel Fire from their OpenStreetMap ski-area outlines; Red River has no outline there,
+    // so its base-area point is used. Nearest active SNOTEL from the NRCS station list.
+    ['Angel Fire', 36.3795, -105.2470, '1170:NM:SNTL', 'Palo', 8.1, 9330], ['Red River', 36.7061, -105.4126, '715:NM:SNTL', 'Red River Pass #2', 6.4, 9840],
+    ['Taos Ski Valley', 36.5790, -105.4509, '1168:NM:SNTL', 'Taos Powderhorn', 0.6, 11020]
   ];
-  const CO_BOUNDS = [[36.99, -109.06], [41.0, -102.04]];
+  const CO_BOUNDS = [[36.3, -109.06], [41.0, -102.04]];   // Colorado plus the northern New Mexico ski areas
   const NOAA = 'https://mapservices.weather.noaa.gov/raster/rest/services/snow/NOHRSC_Snow_Analysis/MapServer';
   const SAT = ['MODIS_Terra_CorrectedReflectance_TrueColor', 'VIIRS_NOAA20_CorrectedReflectance_TrueColor'];
   const gibs = (layer, day) => 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/' + layer + '/default/' + day + '/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg';
@@ -1950,10 +1993,38 @@ const PB = (() => {
     'Buttermilk': 'GJT/155,102', 'Copper Mountain': 'BOU/21,53', 'Crested Butte': 'GJT/151,89', 'Echo Mountain': 'BOU/44,60', 'Eldora': 'BOU/43,72',
     'Granby Ranch': 'BOU/32,77', 'Keystone': 'BOU/30,56', 'Loveland': 'BOU/31,61', 'Monarch': 'PUB/35,81', 'Powderhorn': 'GJT/109,100',
     'Purgatory': 'GJT/114,35', 'Silverton Mountain': 'GJT/121,46', 'Ski Cooper': 'GJT/175,108', 'Snowmass': 'GJT/152,102', 'Steamboat': 'GJT/163,159',
-    'Sunlight': 'GJT/139,113', 'Telluride': 'GJT/115,48', 'Vail': 'GJT/174,119', 'Winter Park': 'BOU/36,70', 'Wolf Creek': 'PUB/16,35'
+    'Sunlight': 'GJT/139,113', 'Telluride': 'GJT/115,48', 'Vail': 'GJT/174,119', 'Winter Park': 'BOU/36,70', 'Wolf Creek': 'PUB/16,35',
+    'Angel Fire': 'ABQ/154,174', 'Red River': 'ABQ/149,189', 'Taos Ski Valley': 'ABQ/147,184'   // Albuquerque NWS office, Dec 2026
   };
   const SORTS = [['depth', 'Deepest'], ['new24', 'New, 24 h'], ['new72', 'New, 3 days'], ['fc', 'Coming, 3 days'], ['fc7', 'Coming, 7 days']];
   let dayNames = [], rows = [], sortKey = 'depth', started = false, snotelDay = null, fcIssued = null;
+  // "Weather" button: the NWS 7-day forecast for the ski area's own grid square, fetched the first time it's opened
+  const wxOpen = new Set(), wxCache = {};
+  function wxPanel(r) {
+    const c = wxCache[r.name], page = 'https://forecast.weather.gov/MapClick.php?lat=' + r.la + '&lon=' + r.lo;
+    if (!c) return '<div class="pb-dim">Loading the NWS forecast for ' + r.name + '…</div>';
+    if (c.err) return '<div class="pb-dim">Couldn\'t load the NWS forecast (' + wxEsc(c.err) + '). <a href="' + page + '" target="_blank" rel="noopener">Open it on weather.gov</a>.</div>';
+    const P = c.periods, ft = c.elev != null ? Math.round(c.elev * 3.281 / 10) * 10 : null;
+    const cw = r.name === 'Wolf Creek' && wxAiData && wxAiData.wolf_creek ? wxAiData.wolf_creek : null;
+    const rng = x => inch(x.best) + '″' + (x.high > 0 && x.high !== x.best ? ' (' + inch(x.low) + '–' + inch(x.high) + '″)' : '');
+    return (cw ? '<div class="pb-wxai"><div class="eyebrow">Claude\'s call · AI estimate</div><b>' + wxEsc(cw.headline) + '</b><br>New snow: ' + rng(cw.snow.next24) + ' next 24 h, ' +
+        rng(cw.snow.next48) + ' next 48 h · ' + wxEsc(cw.confidence) + ' confidence. ' + wxEsc(cw.summary) + ' <a href="#sec-weather">More in the weather section</a>.</div>' : '') +
+      '<div class="pb-wx-h">' + r.name + ' forecast' + (ft ? ' <span>· NWS forecast square at about ' + ft.toLocaleString('en-US') + ' ft</span>' : '') + '</div>' +
+      '<div class="wx-days">' + wxDayTiles(P, true) + '</div>' +
+      '<details class="wx-det"><summary>Forecast in words</summary>' + P.map(p => '<p><b>' + wxEsc(p.name) + ':</b> ' + wxEsc(p.detailedForecast) + '</p>').join('') + '</details>' +
+      '<p class="cap">National Weather Service' + (c.up ? ', updated ' + fmtTime.format(Date.parse(c.up)) : '') + '. <a href="' + page + '" target="_blank" rel="noopener">Full forecast on weather.gov</a>.</p>';
+  }
+  async function toggleWx(name) {
+    if (wxOpen.has(name)) { wxOpen.delete(name); render(); return; }
+    wxOpen.add(name); render();
+    if (wxCache[name] && !wxCache[name].err) return;
+    try {
+      const f = JSON.parse(await getText('https://api.weather.gov/gridpoints/' + GRID[name] + '/forecast')).properties;
+      if (!f || !Array.isArray(f.periods) || !f.periods.length) throw new Error('no forecast periods');
+      wxCache[name] = { periods: f.periods, up: f.updateTime || f.updated, elev: f.elevation && f.elevation.value };
+    } catch (e) { wxCache[name] = { err: e.message || String(e) }; }
+    render();
+  }
   const isoDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
   const dayLabel = iso => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(Date.parse(iso + 'T12:00:00Z'));
   const addDays = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -2006,7 +2077,7 @@ const PB = (() => {
       const f = fcs[i].status === 'fulfilled' ? fcs[i].value : null;
       if (f && f.updateTime && (!fcIssued || Date.parse(f.updateTime) < fcIssued)) fcIssued = Date.parse(f.updateTime);   // oldest of the forecasts used
       if (last && (!snotelDay || last.date < snotelDay)) snotelDay = last.date;
-      return { name, sname, km, depth: last ? last.value : null, date: last ? last.date : null,
+      return { name, la, lo, sname, km, depth: last ? last.value : null, date: last ? last.date : null,
         new24: last && d1 ? last.value - d1.value : null, new72: last && d3 ? last.value - d3.value : null,
         fc: f ? snowInches(f.snowfallAmount, now, to) : null, ...week(f, edges) };
     });
@@ -2030,9 +2101,10 @@ const PB = (() => {
     const sorted = rows.slice().sort((a, b) => val(b) - val(a) || (b.depth || 0) - (a.depth || 0) || a.name.localeCompare(b.name));
     const top = sorted.length && val(sorted[0]) > 0 ? sorted[0] : null;
     $('pbBody').innerHTML = sorted.map((r, i) => '<tr' + (r === top ? ' class="pb-top"' : '') + '><td class="pb-rank">' + (i + 1) + '</td><td class="pb-name">' + resortLink(r.name) +
-      '<span class="pb-stn">' + r.sname + ' · ' + r.km + ' km' + (r.km > 15 ? ' <i>(far, rough guide)</i>' : '') + '</span></td>' +
+      '<span class="pb-stn">' + r.sname + ' · ' + r.km + ' km' + (r.km > 15 ? ' <i>(far, rough guide)</i>' : '') + '</span>' +
+      '<button type="button" class="pb-wxb" data-n="' + r.name + '" aria-expanded="' + wxOpen.has(r.name) + '">' + (wxOpen.has(r.name) ? 'Hide weather' : 'Weather') + '</button></td>' +
       '<td>' + (r.depth == null ? '–' : r.depth + '″') + '</td><td>' + fmtNew(r.new24) + '</td><td>' + fmtNew(r.new72) + '</td><td class="pb-fc">' + fmtFc(r.fc) + '</td>' +
-      '<td class="pb-fc pb-wk">' + fmtFc(r.fc7) + (r.cover != null ? '<span class="pb-cov" title="NWS forecast only reaches ' + r.cover.toFixed(1) + ' days ahead">*' + r.cover.toFixed(0) + ' d</span>' : '') + bars(r.days) + '</td></tr>').join('');
+      '<td class="pb-fc pb-wk">' + fmtFc(r.fc7) + (r.cover != null ? '<span class="pb-cov" title="NWS forecast only reaches ' + r.cover.toFixed(1) + ' days ahead">*' + r.cover.toFixed(0) + ' d</span>' : '') + bars(r.days) + '</td></tr>' + (wxOpen.has(r.name) ? '<tr class="pb-wxrow"><td colspan="7"><div class="pb-wx">' + wxPanel(r) + '</div></td></tr>' : '')).join('');
     const bits = [];
     if (snotelDay) bits.push('Depth from NRCS SNOTEL daily readings through ' + dayLabel(snotelDay));
     if (fcIssued) bits.push('NWS forecast updated ' + fmtTime.format(fcIssued));
@@ -2042,6 +2114,7 @@ const PB = (() => {
   function init() {
     $('pbSort').innerHTML = SORTS.map(([k, t]) => '<button type="button" data-k="' + k + '" aria-pressed="false">' + t + '</button>').join('');
     for (const b of document.querySelectorAll('#pbSort button')) b.addEventListener('click', () => { sortKey = b.dataset.k; render(); });
+    $('pbBody').addEventListener('click', e => { const b = e.target.closest('.pb-wxb'); if (b) toggleWx(b.dataset.n); });
     render();
     if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); load(); } }, { rootMargin: '400px' }).observe($('powder'));
     else load();

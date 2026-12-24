@@ -18,7 +18,7 @@ If any check fails, the previous forecast stays up and the run is marked failed.
 
 Created by Dave Tuggle.
 """
-import json, os, re, sys, urllib.request
+import json, os, re, sys, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 
 LAT, LON = 37.2694, -107.0098            # downtown Pagosa Springs, NWS grid GJT 142,16
@@ -26,6 +26,10 @@ HOME = 'KPSO'                            # Stevens Field, Pagosa
 UPWIND = ['KDRO', 'KCEZ', 'KFMN', 'KTEX'] # Durango, Cortez, Farmington, Telluride
 MODELS = {'gfs_hrrr': 'HRRR (short-range, high-detail)', 'ncep_nbm_conus': 'NWS model blend',
           'ecmwf_ifs025': 'European', 'gfs_global': 'GFS'}
+# Wolf Creek ski area: centre of its OpenStreetMap outline, its NWS grid square (Pueblo office) and the
+# Wolf Creek Summit SNOTEL station 2.3 km away
+WC = {'lat': 37.4640, 'lon': -106.7840, 'grid': 'PUB/16,35', 'snotel': '874:CO:SNTL',
+      'tz': -8}   # the station reports in UTC-8 (NRCS dataTimeZone), an hour behind Pagosa's MST
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT, LOG = os.path.join(ROOT, 'ai-forecast.json'), os.path.join(ROOT, 'ai-forecast-log.json')
 UA = {'User-Agent': '(Pagosa River & Snow, github.com/elwood67/san-juan-river)', 'Accept': 'application/geo+json'}
@@ -63,6 +67,53 @@ def c2f(c):
     return None if c is None else round(c * 9 / 5 + 32)
 
 
+def model_table(grid_snow, om, start):
+    """Snow totals for the next 24 and 48 hours from the NWS grid and each Open-Meteo model, computed here, not by Claude."""
+    table = {'NWS forecast': {'snow24': round(grid_sum(grid_snow, start, 24), 1), 'snow48': round(grid_sum(grid_snow, start, 48), 1)}}
+    times = [datetime.fromisoformat(t).replace(tzinfo=timezone.utc) for t in om['hourly']['time']]
+    for key, name in MODELS.items():
+        sn, pr = om['hourly'].get('snowfall_' + key) or [], om['hourly'].get('precipitation_' + key) or []
+        def tot(arr, h):
+            vals = [v for t, v in zip(times, arr) if start < t <= start + timedelta(hours=h) and v is not None]
+            return round(sum(vals), 1) if vals else None
+        table[name] = {'snow24': tot(sn, 24), 'snow48': tot(sn, 48), 'water48': tot(pr, 48)}
+    return table
+
+
+def open_meteo(lat, lon):
+    return get('https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=precipitation,snowfall,temperature_2m'
+               '&models=%s&forecast_hours=48&timezone=UTC&temperature_unit=fahrenheit&precipitation_unit=inch'
+               % (lat, lon, ','.join(MODELS)), headers={'User-Agent': UA['User-Agent']})
+
+
+def gather_wolf_creek(now, start):
+    """Everything for the Wolf Creek call. Any failure returns None so the town forecast still goes out."""
+    try:
+        grid = get(f"https://api.weather.gov/gridpoints/{WC['grid']}")['properties']
+        fc = get(f"https://api.weather.gov/gridpoints/{WC['grid']}/forecast")['properties']
+        table = model_table(grid['snowfallAmount']['values'], open_meteo(WC['lat'], WC['lon']), start)
+        den = now.astimezone(timezone(timedelta(hours=-7)))
+        stn = now.astimezone(timezone(timedelta(hours=WC['tz'])))   # ask for the hourly window in the station's own clock
+        aw = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=' + WC['snotel'] + '&elements=SNWD,WTEQ'
+        q = urllib.parse.quote   # hourly dates carry a space ("2026-12-22 09:00"), which must be sent as %20
+        daily = get(aw + f"&duration=DAILY&beginDate={(den - timedelta(days=6)):%Y-%m-%d}&endDate={den:%Y-%m-%d}", headers={'User-Agent': UA['User-Agent']})
+        hourly = get(aw + '&duration=HOURLY&beginDate=' + q(f"{(stn - timedelta(hours=36)):%Y-%m-%d %H:00}") + '&endDate=' + q(f"{stn:%Y-%m-%d %H:00}"), headers={'User-Agent': UA['User-Agent']})
+        def series(j):
+            out = {}
+            for d in (j[0]['data'] if j else []):
+                out[d['stationElement']['elementCode']] = [(v['date'], v['value']) for v in d.get('values', []) if isinstance(v.get('value'), (int, float))]
+            return out
+        try:
+            pl = get('https://api.weather.gov/products/types/AFD/locations/PUB')['@graph']
+            afd = get(pl[0]['@id']) if pl else {}
+        except Exception:
+            afd = {}
+        return dict(fc=fc, table=table, daily=series(daily), hourly=series(hourly), afd=afd)
+    except Exception as e:
+        print(f'(Wolf Creek data unavailable, town forecast only: {e})')
+        return None
+
+
 def gather():
     now = datetime.now(timezone.utc)
     pt = get(f'https://api.weather.gov/points/{LAT},{LON}')['properties']
@@ -82,22 +133,10 @@ def gather():
             obs[s] = []
             print(f'(station {s} unavailable: {e})')
 
-    om = get('https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=precipitation,snowfall,temperature_2m'
-             '&models=%s&forecast_hours=48&timezone=UTC&temperature_unit=fahrenheit&precipitation_unit=inch'
-             % (LAT, LON, ','.join(MODELS)), headers={'User-Agent': UA['User-Agent']})
-
     # ---- numbers computed here, not by Claude ----
     start = now.replace(minute=0, second=0, microsecond=0)
-    table = {'NWS forecast': {'snow24': round(grid_sum(grid['snowfallAmount']['values'], start, 24), 1),
-                              'snow48': round(grid_sum(grid['snowfallAmount']['values'], start, 48), 1)}}
-    times = [datetime.fromisoformat(t).replace(tzinfo=timezone.utc) for t in om['hourly']['time']]
-    for key, name in MODELS.items():
-        sn, pr = om['hourly'].get('snowfall_' + key) or [], om['hourly'].get('precipitation_' + key) or []
-        def tot(arr, h):
-            vals = [v for t, v in zip(times, arr) if start < t <= start + timedelta(hours=h) and v is not None]
-            return round(sum(vals), 1) if vals else None
-        table[name] = {'snow24': tot(sn, 24), 'snow48': tot(sn, 48), 'water48': tot(pr, 48)}
-    return dict(now=now, fc=fc, hr=hr, afd=afd, alerts=alerts, obs=obs, table=table,
+    table = model_table(grid['snowfallAmount']['values'], open_meteo(LAT, LON), start)
+    return dict(now=now, fc=fc, hr=hr, afd=afd, alerts=alerts, obs=obs, table=table, wc=gather_wolf_creek(now, start),
                 nws_updated=fc.get('updateTime') or fc.get('updated') or '', afd_issued=afd.get('issuanceTime', ''))
 
 
@@ -138,8 +177,7 @@ def build_source(d):
     names = {'KPSO': 'Pagosa Springs airport (KPSO, in town)', 'KDRO': 'Durango (KDRO, west)', 'KCEZ': 'Cortez (KCEZ, far west)',
              'KFMN': 'Farmington NM (KFMN, southwest)', 'KTEX': 'Telluride (KTEX, northwest)'}
     obs_txt = '\n'.join(f"{names.get(s, s)}:\n" + ('\n'.join('  ' + obs_line(p) for p in ps) or '  (no data)') for s, ps in d['obs'].items())
-    tab = '\n'.join(f"{k}: next 24 h {v['snow24']} in, next 48 h {v['snow48']} in" + (f" (water {v['water48']} in)" if v.get('water48') is not None else '')
-                    for k, v in d['table'].items())
+    tab = table_text(d['table'])
     hours = [f"{iso(p['startTime']).astimezone(timezone(timedelta(hours=-7))).strftime('%a %I %p')} {p['temperature']}F, {p['shortForecast']}, precip "
              f"{((p.get('probabilityOfPrecipitation') or {}).get('value') or 0)}%" for p in d['hr']['periods'][:36]]
     al = [f"{a['properties']['event']}: {a['properties']['headline']}" for a in d['alerts']]
@@ -149,7 +187,28 @@ def build_source(d):
             '\n\nACTIVE ALERTS:\n' + ('\n'.join(al) or 'None') +
             '\n\nNWS 7-DAY FORECAST FOR PAGOSA SPRINGS:\n' + '\n'.join(f"{p['name']}: {p['detailedForecast']}" for p in d['fc']['periods']) +
             '\n\nNWS HOURLY, NEXT 36 HOURS (Pagosa time, MST):\n' + '\n'.join(hours) +
-            '\n\nNWS GRAND JUNCTION FORECASTER DISCUSSION (whole region):\n' + afd_core(d['afd'].get('productText')))
+            '\n\nNWS GRAND JUNCTION FORECASTER DISCUSSION (whole region):\n' + afd_core(d['afd'].get('productText')) +
+            (wc_source(d['wc']) if d.get('wc') else ''))
+
+
+def table_text(table):
+    return '\n'.join(f"{k}: next 24 h {v['snow24']} in, next 48 h {v['snow48']} in" + (f" (water {v['water48']} in)" if v.get('water48') is not None else '')
+                     for k, v in table.items())
+
+
+def wc_source(w):
+    d = w['daily']; h = w['hourly']
+    day = lambda k: ', '.join(f"{t[5:10]} {v:g}" for t, v in d.get(k, [])) or 'no data'
+    def mst(t):   # station clock (UTC-8) -> Pagosa time (MST, UTC-7)
+        return (datetime.strptime(t[:16], '%Y-%m-%d %H:%M') + timedelta(hours=-7 - WC['tz'])).strftime('%m-%d %I %p')
+    hr = lambda k: ', '.join(f"{mst(t)} {v:g}" for i, (t, v) in enumerate(h.get(k, [])) if i % 3 == 0 or i == len(h.get(k, [])) - 1) or 'no data'
+    return ('\n\n========== WOLF CREEK SKI AREA (separate call; base about 10,300 ft, summit about 11,900 ft) ==========' +
+            '\n\nWOLF CREEK SUMMIT SNOTEL (10,930 ft, 2.3 km from the ski area). Depth sensors wobble about an inch, and fresh snow settles.' +
+            '\nDaily snow depth (in): ' + day('SNWD') + '\nDaily snow water (in): ' + day('WTEQ') +
+            '\nLast 36 hours, every 3 hours, Pagosa time (MST) - depth (in): ' + hr('SNWD') + '\n  water (in): ' + hr('WTEQ') +
+            '\n\nSNOW TOTALS AT THE WOLF CREEK SKI AREA FROM EACH SOURCE, starting this hour:\n' + table_text(w['table']) +
+            '\n\nNWS 7-DAY FORECAST FOR THE WOLF CREEK SKI AREA:\n' + '\n'.join(f"{p['name']}: {p['detailedForecast']}" for p in w['fc']['periods']) +
+            ('\n\nNWS PUEBLO FORECASTER DISCUSSION (covers Wolf Creek Pass):\n' + afd_core(w['afd'].get('productText'))[:6000] if w['afd'].get('productText') else ''))
 
 
 PROMPT = """You are making the forecast for a local website in Pagosa Springs, Colorado (town about 7,100 ft; Wolf Creek Pass to the northeast).
@@ -166,13 +225,22 @@ Also write a short plain-English forecast for the next few days (temperatures, w
 
 Rules: use only the data below. Any temperature or other number in your text must be copied from the data or be one of your own snow numbers. Write other quantities in words. Friendly and direct, no hype, no emoji.
 
+WOLF CREEK: if the data has a WOLF CREEK SKI AREA section, also make your own call for new snow at the ski area, for skiers,
+the same careful way (weigh the SNOTEL station's recent depth and water changes, the models and the NWS; mountain snow is
+very different from town, so don't mix the two). Same limits: don't go above the wettest Wolf Creek source. If there is no
+such section, set "wolf_creek" to null.
+
 Reply with JSON only:
 {"headline": "<at most 12 words>",
  "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
  "confidence": "low" | "medium" | "high",
  "why": ["<reason, at most 25 words>", ... up to 4],
  "summary": "<the next few days, at most 90 words>",
- "watch_for": "<one sentence, or empty string>"}
+ "watch_for": "<one sentence, or empty string>",
+ "wolf_creek": {"headline": "<at most 12 words, for skiers>",
+                "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
+                "confidence": "low" | "medium" | "high",
+                "summary": "<conditions for skiers over the next few days: new snow, cold, wind; at most 60 words>"}}
 
 DATA:
 """
@@ -204,6 +272,40 @@ def num_forms(x):
     return out
 
 
+def snow_checks(snow, table, res, allowed, tag):
+    for win in ('next24', 'next48'):
+        s = (snow or {}).get(win) or {}
+        try:
+            lo, best, hi = (float(s[k]) for k in ('low', 'best', 'high'))
+        except Exception:
+            res.append((False, f'{tag}{win}: low/best/high are numbers'))
+            continue
+        res.append((0 <= lo <= best <= hi, f'{tag}{win}: 0 <= low {lo:g} <= best {best:g} <= high {hi:g}'))
+        col = 'snow24' if win == 'next24' else 'snow48'
+        wettest = max([v[col] for v in table.values() if v.get(col) is not None] or [0])
+        res.append((best <= wettest + 0.5, f'{tag}{win}: best {best:g} is no more than wettest source {wettest:g} + 0.5'))
+        res.append((hi <= max(wettest * 1.5, wettest + 1), f'{tag}{win}: high {hi:g} is within reach of wettest source {wettest:g}'))
+        for x in (lo, best, hi):
+            allowed |= num_forms(x)
+
+
+def check_wc(w, source, wc_table):
+    """Checks for the Wolf Creek call alone; failing them drops only the Wolf Creek part."""
+    res = []
+    okw = (isinstance(w, dict) and all(isinstance(w.get(k), str) for k in ('headline', 'summary', 'confidence')) and isinstance(w.get('snow'), dict))
+    res.append((okw, 'Wolf Creek call has the expected fields'))
+    if not okw:
+        return res
+    res.append((len(w['headline'].split()) <= 15 and len(w['summary'].split()) <= 80, 'Wolf Creek headline/summary short enough'))
+    res.append((w['confidence'] in ('low', 'medium', 'high'), 'Wolf Creek confidence is low/medium/high'))
+    allowed = set(NUM.findall(source))
+    allowed |= {n.lstrip('-') for n in allowed}
+    snow_checks(w['snow'], wc_table, res, allowed, 'Wolf Creek ')
+    for n in NUM.findall(w['headline'] + ' ' + w['summary']):
+        res.append((n in allowed, f'Wolf Creek number {n} comes from the data or its own estimate'))
+    return res
+
+
 def check(ai, source, table):
     res = []
     ok_shape = (isinstance(ai, dict) and all(isinstance(ai.get(k), str) for k in ('headline', 'summary', 'watch_for', 'confidence'))
@@ -217,20 +319,7 @@ def check(ai, source, table):
     res.append((ai['confidence'] in ('low', 'medium', 'high'), 'confidence is low/medium/high'))
     allowed = set(NUM.findall(source))
     allowed |= {n.lstrip('-') for n in allowed}
-    for win in ('next24', 'next48'):
-        s = ai['snow'].get(win) or {}
-        try:
-            lo, best, hi = (float(s[k]) for k in ('low', 'best', 'high'))
-        except Exception:
-            res.append((False, f'{win}: low/best/high are numbers'))
-            continue
-        res.append((0 <= lo <= best <= hi, f'{win}: 0 <= low {lo:g} <= best {best:g} <= high {hi:g}'))
-        col = 'snow24' if win == 'next24' else 'snow48'
-        wettest = max([v[col] for v in table.values() if v.get(col) is not None] or [0])
-        res.append((best <= wettest + 0.5, f'{win}: best {best:g} is no more than wettest source {wettest:g} + 0.5'))
-        res.append((hi <= max(wettest * 1.5, wettest + 1), f'{win}: high {hi:g} is within reach of wettest source {wettest:g}'))
-        for x in (lo, best, hi):
-            allowed |= num_forms(x)
+    snow_checks(ai['snow'], table, res, allowed, 'town ')
     text = ' '.join([ai['headline'], ai['summary'], ai['watch_for']] + ai['why'])
     for n in NUM.findall(text):
         res.append((n in allowed, f'number {n} in text comes from the data or its own estimate'))
@@ -251,6 +340,16 @@ def main():
     if not all(ok for ok, _ in results):
         print('Not publishing; keeping the previous forecast.\n' + json.dumps(ai, indent=2))
         return 1
+    wc_ok = False
+    if d.get('wc') and ai.get('wolf_creek') is not None:
+        wres = check_wc(ai['wolf_creek'], source, d['wc']['table'])
+        for ok, what in wres:
+            print(('ok   ' if ok else 'FAIL ') + what)
+        wc_ok = all(ok for ok, _ in wres)
+        if not wc_ok:
+            print('Wolf Creek call failed its checks, so it is left out this time (town forecast still published):\n' + json.dumps(ai['wolf_creek'], indent=2))
+    elif d.get('wc'):
+        print('Claude gave no Wolf Creek call this time.')
 
     home = (d['obs'].get(HOME) or [{}])[0]
     out = {
@@ -265,6 +364,10 @@ def main():
         'summary': ai['summary'].strip(),
         'watch_for': ai['watch_for'].strip(),
         'sources': d['table'],
+        'wolf_creek': None if not wc_ok else {
+            'headline': ai['wolf_creek']['headline'].strip(), 'confidence': ai['wolf_creek']['confidence'], 'summary': ai['wolf_creek']['summary'].strip(),
+            'snow': {w: {k: round(float(ai['wolf_creek']['snow'][w][k]), 1) for k in ('low', 'best', 'high')} for w in ('next24', 'next48')},
+            'sources': d['wc']['table']},
         'now': {'time': home.get('timestamp'), 'temp_f': c2f((home.get('temperature') or {}).get('value')),
                 'dewpoint_f': c2f((home.get('dewpoint') or {}).get('value')), 'text': home.get('textDescription') or ''},
     }
@@ -276,7 +379,10 @@ def main():
         log = json.load(open(LOG, encoding='utf-8'))
     except Exception:
         log = []
-    log.append({k: out[k] for k in ('generated', 'model', 'snow', 'confidence', 'sources')})
+    entry = {k: out[k] for k in ('generated', 'model', 'snow', 'confidence', 'sources')}
+    if out['wolf_creek']:
+        entry['wolf_creek'] = {k: out['wolf_creek'][k] for k in ('snow', 'confidence', 'sources')}
+    log.append(entry)
     with open(LOG, 'w', encoding='utf-8') as f:
         json.dump(log[-1500:], f, separators=(',', ':')); f.write('\n')
 
