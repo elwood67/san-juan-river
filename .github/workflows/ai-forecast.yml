@@ -2,11 +2,13 @@ name: Claude's Pagosa forecast
 
 on:
   schedule:
-    # 5 am, noon and 6 pm in Pagosa. GitHub's clock is UTC: Colorado is UTC-7 in winter, so these
-    # run an hour later (6 am, 1 pm, 7 pm) while daylight saving is on. GitHub may start them a few minutes late.
-    - cron: '0 12 * * *'
-    - cron: '0 19 * * *'
-    - cron: '0 1 * * *'
+    # About 5 am, noon and 6 pm in Pagosa. GitHub's clock is UTC: Colorado is UTC-7 in winter (these run
+    # an hour later while daylight saving is on). Off the top of the hour on purpose: GitHub is busiest at :00
+    # and delays or skips scheduled runs then (the first noon run started 4.6 hours late). Set a little early
+    # because any delay only makes them later.
+    - cron: '41 11 * * *'
+    - cron: '43 18 * * *'
+    - cron: '47 0 * * *'
   workflow_dispatch:           # "Run workflow" button on the Actions tab
 
 permissions:
