@@ -187,6 +187,11 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-det summary{cursor:pointer;font-weight:600;color:var(--water)}
 .wx-det p{margin:6px 0}
 .wx-day .w{color:var(--muted);font-size:12.5px}
+.wx-late-note{margin:6px 0 2px;padding:6px 10px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--mod);background:color-mix(in srgb,var(--mod) 12%,var(--panel))}
+.wx-ai.wx-late{opacity:.85}
+.wx-otd{border:1px solid var(--line);border-left:4px solid var(--act);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.wx-otd p{margin:4px 0}
+#wxOtdText{font-size:15.5px}
 .wx-wc{margin:12px 0 4px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--water) 35%,var(--line))}
 .wx-wc-h{font:700 17px/1.25 var(--display);margin:4px 0 10px}
 .pb-wxai{border-left:3px solid var(--water);padding:6px 10px;margin-bottom:10px;background:color-mix(in srgb,var(--water) 8%,var(--panel));border-radius:6px}
@@ -392,6 +397,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
     <div id="wxAlerts"></div>
     <div class="wx-ai" id="wxAi" hidden>
       <div class="eyebrow">Claude's call · AI estimate<span id="wxUpd"></span></div>
+      <div class="wx-late-note" id="wxLate" hidden></div>
       <div class="wx-head" id="wxHead"></div>
       <div class="wx-snow" id="wxSnow"></div>
       <ul class="wx-why" id="wxWhy"></ul>
@@ -407,6 +413,11 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
         <div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Snow in town</th><th>Next 24 h</th><th>Next 48 h</th></tr></thead><tbody id="wxCmp"></tbody></table></div>
       </details>
       <p class="cap" id="wxAiCap"></p>
+    </div>
+    <div class="wx-otd" id="wxOtd" hidden>
+      <div class="eyebrow" id="wxOtdH">On this day in Pagosa</div>
+      <p id="wxOtdText"></p>
+      <p class="cap">Written by Claude (AI) from the downtown weather station's daily records since 1906 and the USGS river gauge's since 1935. The facts and years are checked against those records before they go up.</p>
     </div>
     <div class="wx-days" id="wxDays"><div class="pb-dim">Loading the National Weather Service forecast…</div></div>
     <details class="wx-det"><summary>NWS forecast in words</summary><div id="wxDet"></div></details>
@@ -478,6 +489,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
   <div class="foot">
     <div class="byline">Created by Dave Tuggle</div>
     <div>© 2026 Dave Tuggle. All rights reserved. River, forecast and snowpack data are public-domain US government data (USGS, NWS, NRCS).</div>
+    <div>Weather: National Weather Service forecasts and station readings. Computer-model snow totals (HRRR, NWS model blend, European, GFS) from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and summed into 24- and 48-hour totals here. Measured snow: <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> volunteers via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>; "on this day" records from the NWS co-op station Pagosa Springs 1SE via ACIS. "Claude's call" is written by Claude, an AI model made by Anthropic.</div>
     <div>Readings: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS 09342500</a> (15-minute, provisional). Flood stages, crests and forecast: <a href="https://water.noaa.gov/gauges/PSPC2" target="_blank" rel="noopener">NWS PSPC2</a>. Normal-for-the-date range: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS daily statistics</a> and rating curve. Snowpack: <a href="https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/874:co:SNTL/CurrentWY,0/WTEQ::value,SNWD::value,PREC::value,TOBS::value,TMAX::value,TMIN::value,TAVG::value" target="_blank" rel="noopener">NRCS SNOTEL Wolf Creek Summit (874)</a>.</div>
     <div id="footNote"></div>
   </div>
@@ -1436,7 +1448,8 @@ const WX = {
   fc: 'https://api.weather.gov/gridpoints/GJT/142,16/forecast',
   alerts: 'https://api.weather.gov/alerts/active?point=37.2694,-107.0098',
   page: 'https://forecast.weather.gov/MapClick.php?lat=37.2694&lon=-107.0098',
-  maxAgeH: 14   // runs at 5 am, noon and 6 pm; the overnight gap is 11 hours
+  maxAgeH: 14,  // runs at 5 am, noon and 6 pm; the overnight gap is 11 hours. Older than this = late
+  hideAgeH: 36   // GitHub sometimes skips scheduled runs; keep showing a late forecast, clearly marked, for up to a day and a half
 };
 const wxEsc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const inch = v => v == null || !isFinite(v) ? '–' : String(+(+v).toFixed(1));
@@ -1444,11 +1457,16 @@ async function wxJson(u) { const r = await fetch(u, { cache: 'no-store' }); if (
 
 let wxAiData = null;   // latest fresh "Claude's call", also used by the powder board's Wolf Creek weather panel
 function renderWxAi(a) {
-  const box = $('wxAi'), ok = a && a.snow && a.generated && (Date.now() - Date.parse(a.generated)) / 36e5 <= WX.maxAgeH;
+  const age = a && a.generated ? (Date.now() - Date.parse(a.generated)) / 36e5 : Infinity;
+  const box = $('wxAi'), ok = a && a.snow && age <= WX.hideAgeH, late = age > WX.maxAgeH;
   box.hidden = !ok;
   wxAiData = ok ? a : null;
   if (!ok) return;
   $('wxHead').textContent = a.headline;
+  box.classList.toggle('wx-late', late);
+  $('wxLate').hidden = !late;
+  if (late) $('wxLate').textContent = 'This forecast is from ' + new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(Date.parse(a.generated)).replace(/ (AM|PM)$/, s => s.toLowerCase()) +
+    ', about ' + Math.round(age) + ' hours ago. The newer update is running late, so check the NWS forecast below too.';
   const g = Date.parse(a.generated), den = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
   $('wxUpd').textContent = ' · updated ' + (den(g) === den(Date.now()) ? '' : new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short' }).format(g) + ' ') +
     new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(g).toLowerCase();
@@ -1550,6 +1568,15 @@ async function loadObs() {
   renderObs(summarizeObs(await r.json(), dates));
 }
 
+function renderOtd(a) {
+  const o = a && a.on_this_day, today = new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(Date.now());
+  const show = !!(o && o.text && o.date === today);   // only on the day it was written for
+  $('wxOtd').hidden = !show;
+  if (!show) return;
+  $('wxOtdH').textContent = 'On this day in Pagosa · ' + (o.label || '');
+  $('wxOtdText').textContent = o.text;
+}
+
 async function loadWx() {
   loadObs().catch(() => { $('wxObs').hidden = true; });
   const bust = '?t=' + Math.floor(Date.now() / 3e5);
@@ -1557,6 +1584,7 @@ async function loadWx() {
   renderWxAlerts(al.status === 'fulfilled' ? al.value : null);
   renderWxNws(fc.status === 'fulfilled' ? fc.value : null, fc.status === 'rejected' ? (fc.reason && fc.reason.message) : '');
   renderWxAi(ai.status === 'fulfilled' ? ai.value : null);
+  renderOtd(ai.status === 'fulfilled' ? ai.value : null);
 }
 
 // USGS daily mean flow (cfs) -> this season, last season, and the per-day median of the last AVG_YEARS complete seasons

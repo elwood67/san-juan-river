@@ -30,6 +30,9 @@ MODELS = {'gfs_hrrr': 'HRRR (short-range, high-detail)', 'ncep_nbm_conus': 'NWS 
 # Wolf Creek Summit SNOTEL station 2.3 km away
 WC = {'lat': 37.4640, 'lon': -106.7840, 'grid': 'PUB/16,35', 'snotel': '874:CO:SNTL',
       'tz': -8}   # the station reports in UTC-8 (NRCS dataTimeZone), an hour behind Pagosa's MST
+# "On this day in Pagosa": the downtown NWS co-op weather station (daily records Dec 1906 - Jan 2020)
+# and the USGS river gauge in town (daily averages since Oct 1935)
+HIST = {'coop': '056258', 'usgs': '09342500'}
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT, LOG = os.path.join(ROOT, 'ai-forecast.json'), os.path.join(ROOT, 'ai-forecast-log.json')
 UA = {'User-Agent': '(Pagosa River & Snow, github.com/elwood67/san-juan-river)', 'Accept': 'application/geo+json'}
@@ -140,6 +143,94 @@ def gather():
                 nws_updated=fc.get('updateTime') or fc.get('updated') or '', afd_issued=afd.get('issuanceTime', ''))
 
 
+def post_json(url, body, timeout=60):
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'User-Agent': UA['User-Agent']})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def get_text(url, timeout=90):
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA['User-Agent']}), timeout=timeout) as r:
+        return r.read().decode('utf-8')
+
+
+def acis_val(v):
+    """One day's co-op value. Trace -> 0.001. Missing ('M'), and amounts that cover several days ('S', or ending in 'A'), -> None."""
+    if v is None or v in ('M', 'S') or str(v).endswith('A'):
+        return None
+    if v == 'T':
+        return 0.001
+    try:
+        return float(v)
+    except ValueError:
+        return None
+
+
+def gather_history(now):
+    """Facts for today's date from the long records, worked out here (not by Claude). None if the records can't be fetched."""
+    try:
+        den = now.astimezone(timezone(timedelta(hours=-7)))
+        md, label = den.strftime('%m-%d'), den.strftime('%B ') + str(den.day)
+        h = {'date': den.strftime('%Y-%m-%d'), 'label': label, 'lines': []}
+        L = h['lines'].append
+        fmt = lambda x: f'{x:g}'
+        acis = post_json('https://data.rcc-acis.org/StnData', {'sid': HIST['coop'], 'sdate': 'por', 'edate': 'por',
+                                                               'elems': [{'name': 'maxt'}, {'name': 'mint'}, {'name': 'snow'}, {'name': 'snwd'}]})
+        rows = [r for r in acis.get('data', []) if r[0][5:] == md]
+        def series(i):
+            return [(int(r[0][:4]), acis_val(r[i])) for r in rows if acis_val(r[i]) is not None]
+        def span(s):
+            return f'{len(s)} years between {min(y for y, _ in s)} and {max(y for y, _ in s)}'
+        hi, lo, sn, dp = series(1), series(2), series(3), series(4)
+        L(f'Downtown weather station (Pagosa Springs 1SE, NWS co-op), records for {label}:')
+        if hi:
+            L(f'- Highs recorded in {span(hi)}. Warmest: ' + '; '.join(f'{fmt(v)}F in {y}' for y, v in sorted(hi, key=lambda x: -x[1])[:3]))
+        if lo:
+            L(f'- Lows recorded in {span(lo)}. Coldest: ' + '; '.join(f'{fmt(v)}F in {y}' for y, v in sorted(lo, key=lambda x: x[1])[:3]))
+        if sn:
+            big = [(y, v) for y, v in sn if v >= 0.1]
+            L(f'- Snowfall recorded in {span(sn)}. Measurable snow (0.1 in or more) fell in {len(big)} of them' +
+              ('. Most: ' + '; '.join(f'{fmt(v)} in in {y}' for y, v in sorted(big, key=lambda x: -x[1])[:3]) if big else ''))
+        deep = [(y, v) for y, v in dp if v >= 1]
+        if deep:
+            L(f'- Snow on the ground recorded in {span(dp)}. Deepest: ' + '; '.join(f'{fmt(v)} in in {y}' for y, v in sorted(deep, key=lambda x: -x[1])[:3]))
+
+        rdb = [l.split('\t') for l in get_text(f"https://waterservices.usgs.gov/nwis/dv/?sites={HIST['usgs']}&parameterCd=00060&statCd=00003"
+                                                 f"&startDT=1900-01-01&endDT={den:%Y-%m-%d}&format=rdb").splitlines() if l and not l.startswith('#')]
+        iq = next(i for i, c in enumerate(rdb[0]) if c.endswith('_00060_00003'))
+        flows = []
+        for c in rdb[2:]:
+            if len(c) > iq and c[2][5:] == md:
+                try:
+                    flows.append((int(c[2][:4]), float(c[iq])))
+                except ValueError:
+                    pass
+        if flows:
+            srt = sorted(v for _, v in flows); n = len(srt)
+            med = srt[n // 2] if n % 2 else (srt[n // 2 - 1] + srt[n // 2]) / 2
+            L(f'San Juan River at the USGS gauge in town, daily average flow on {label}, {span(flows)}:')
+            L('- Highest: ' + '; '.join(f'{fmt(v)} cfs in {y}' for y, v in sorted(flows, key=lambda x: -x[1])[:3]))
+            L('- Lowest: ' + '; '.join(f'{fmt(v)} cfs in {y}' for y, v in sorted(flows, key=lambda x: x[1])[:3]))
+            L(f'- Middle of all those years (median): {fmt(round(med))} cfs')
+            try:
+                iv = get(f"https://waterservices.usgs.gov/nwis/iv/?format=json&sites={HIST['usgs']}&parameterCd=00060", headers={'User-Agent': UA['User-Agent']})
+                last = iv['value']['timeSeries'][0]['values'][0]['value'][-1]
+                q = float(last['value'])
+                t = iso(last['dateTime']).astimezone(timezone(timedelta(hours=-7))).strftime('%I:%M %p')
+                above = sum(1 for v in srt if v < q)
+                L(f'- Right now ({t} reading): {fmt(round(q))} cfs, more than the daily average on {label} in {above} of those {n} years')
+            except Exception as e:
+                print(f'(live river reading unavailable: {e})')
+        return h if len(h['lines']) > 1 else None
+    except Exception as e:
+        print(f'(Pagosa history unavailable, skipping "on this day": {e})')
+        return None
+
+
+def history_source(h):
+    return ('\n\n========== ON THIS DAY IN PAGOSA - ' + h['label'] + ' (separate item, once a day) ==========\n' + '\n'.join(h['lines']))
+
+
 def afd_core(text):
     """Keep the forecasters' discussion; drop the header, aviation and warnings boilerplate."""
     keep = [p.strip() for p in re.split(r'\n(?=\.[A-Z])', text or '')
@@ -230,6 +321,10 @@ the same careful way (weigh the SNOTEL station's recent depth and water changes,
 very different from town, so don't mix the two). Same limits: don't go above the wettest Wolf Creek source. If there is no
 such section, set "wolf_creek" to null.
 
+ON THIS DAY: if the data has an ON THIS DAY IN PAGOSA section, write one or two sentences (at most 60 words) for locals
+about the most interesting fact or two in it: a record, a big snow, how today's river compares. Use only facts from that
+section, with their years. Warm and plain, no exclamation marks. If there is no such section, set "on_this_day" to null.
+
 Reply with JSON only:
 {"headline": "<at most 12 words>",
  "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
@@ -240,7 +335,8 @@ Reply with JSON only:
  "wolf_creek": {"headline": "<at most 12 words, for skiers>",
                 "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
                 "confidence": "low" | "medium" | "high",
-                "summary": "<conditions for skiers over the next few days: new snow, cold, wind; at most 60 words>"}}
+                "summary": "<conditions for skiers over the next few days: new snow, cold, wind; at most 60 words>"},
+ "on_this_day": "<one or two sentences, or null>"}
 
 DATA:
 """
@@ -306,6 +402,15 @@ def check_wc(w, source, wc_table):
     return res
 
 
+def check_otd(text, source):
+    res = [(isinstance(text, str) and 0 < len(text.split()) <= 70, '"on this day" is one or two short sentences')]
+    if res[0][0]:
+        allowed = set(NUM.findall(source)) | {n.lstrip('-') for n in NUM.findall(source)}
+        for n in NUM.findall(text):
+            res.append((n in allowed, f'"on this day" number {n} comes from the records'))
+    return res
+
+
 def check(ai, source, table):
     res = []
     ok_shape = (isinstance(ai, dict) and all(isinstance(ai.get(k), str) for k in ('headline', 'summary', 'watch_for', 'confidence'))
@@ -329,6 +434,15 @@ def check(ai, source, table):
 def main():
     d = gather()
     source = build_source(d)
+    try:
+        old = json.load(open(OUT, encoding='utf-8'))
+    except Exception:
+        old = {}
+    today = d['now'].astimezone(timezone(timedelta(hours=-7))).strftime('%Y-%m-%d')
+    otd = old.get('on_this_day') if (old.get('on_this_day') or {}).get('date') == today else None   # already written today: reuse it
+    hist = None if otd else gather_history(d['now'])
+    if hist:
+        source += history_source(hist)
     if not os.environ.get('ANTHROPIC_API_KEY'):
         print('No ANTHROPIC_API_KEY set, so this is a dry run. This is what Claude would be given:\n')
         print(source)
@@ -350,6 +464,17 @@ def main():
             print('Wolf Creek call failed its checks, so it is left out this time (town forecast still published):\n' + json.dumps(ai['wolf_creek'], indent=2))
     elif d.get('wc'):
         print('Claude gave no Wolf Creek call this time.')
+    if hist:
+        if ai.get('on_this_day') is not None:
+            ores = check_otd(ai['on_this_day'], source)
+            for ok, what in ores:
+                print(('ok   ' if ok else 'FAIL ') + what)
+            if all(ok for ok, _ in ores):
+                otd = {'date': hist['date'], 'label': hist['label'], 'text': ai['on_this_day'].strip()}
+            else:
+                print('"On this day" failed its checks, so it is left out; the next run today will try again.')
+        else:
+            print('Claude gave no "on this day" item; the next run today will try again.')
 
     home = (d['obs'].get(HOME) or [{}])[0]
     out = {
@@ -368,6 +493,7 @@ def main():
             'headline': ai['wolf_creek']['headline'].strip(), 'confidence': ai['wolf_creek']['confidence'], 'summary': ai['wolf_creek']['summary'].strip(),
             'snow': {w: {k: round(float(ai['wolf_creek']['snow'][w][k]), 1) for k in ('low', 'best', 'high')} for w in ('next24', 'next48')},
             'sources': d['wc']['table']},
+        'on_this_day': otd,
         'now': {'time': home.get('timestamp'), 'temp_f': c2f((home.get('temperature') or {}).get('value')),
                 'dewpoint_f': c2f((home.get('dewpoint') or {}).get('value')), 'text': home.get('textDescription') or ''},
     }
