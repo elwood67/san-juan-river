@@ -190,6 +190,31 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-late-note{margin:6px 0 2px;padding:6px 10px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--mod);background:color-mix(in srgb,var(--mod) 12%,var(--panel))}
 .wx-ai.wx-late{opacity:.85}
 .today h2{margin:2px 0 10px}
+.talk h2{margin:2px 0 10px}
+.pt-lead{margin:10px 0 4px}
+.pt-list{margin-top:6px}
+.pt-item{border-top:1px solid var(--line);padding:10px 0}
+.pt-item:first-child{border-top:0}
+.pt-meta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.pt-meta b{color:var(--fg);font-weight:600}
+.pt-badge{font:600 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:99px;border:1.5px solid currentColor}
+.pt-badge.dave{color:var(--accent)} .pt-badge.claude{color:#5b7fd6}
+.pt-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 2px}
+.pt-replies{margin:6px 0 0 14px;padding-left:12px;border-left:2px solid var(--line)}
+.pt-replies .pt-item{padding:8px 0}
+.pt-ai{font-size:12px;color:var(--muted);font-style:italic}
+.talk button.pt-link{background:none;color:var(--muted);min-height:32px;padding:4px 0;font-weight:600;font-size:13px;text-decoration:underline}
+.pt-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.pt-form input,.pt-form textarea{width:100%;font:15px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.pt-form textarea{min-height:92px;resize:vertical}
+.pt-form input:focus-visible,.pt-form textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.pt-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pt-count{font-size:12px;color:var(--muted)}
+.pt-msg{font-size:13.5px}
+.pt-msg.err{color:#c2412d}
+.pt-hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.pt-replying{font-size:13px;color:var(--muted)}
+.pt-dim{color:var(--muted);font-size:13.5px;padding:8px 0}
 .td-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:6px}
 .td-pick{border:1px solid var(--line);border-top:3px solid var(--act);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
 .td-pick .n{font:700 17px/1.2 var(--display)}
@@ -321,7 +346,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
       <span class="off-asof">Phone numbers from Town and County notices, Nov 1, 2026. Readings can lag or stop during a flood (this gauge went offline for 4½ hours at the Oct 23 crest), and forecasts change.</span>
     </div>
   </details>
-  <nav class="jump" aria-label="Sections"><a href="#today">Today</a><a href="#sec-river">River</a><a href="#flowBox">Flow year</a><a href="#floodmap">Flood map</a><a href="#sec-weather">Weather</a><a href="#snowcard">Snowpack</a><a href="#snowmap">Snow map</a><a href="#avy">Avalanche</a><a href="#powder">Powder board</a></nav>
+  <nav class="jump" aria-label="Sections"><a href="#today">Today</a><a href="#sec-river">River</a><a href="#flowBox">Flow year</a><a href="#floodmap">Flood map</a><a href="#sec-weather">Weather</a><a href="#snowcard">Snowpack</a><a href="#snowmap">Snow map</a><a href="#avy">Avalanche</a><a href="#powder">Powder board</a><a href="#talk" id="navTalk" hidden>Talk</a></nav>
 
   <section class="card today" id="today" hidden>
     <div class="eyebrow">Claude's picks · AI estimate<span id="tdUpd"></span></div>
@@ -500,11 +525,28 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
     <p class="cap"><span id="pbAsOf"></span> "New" is the rise in snow depth at the station, which undercounts a storm a little because fresh snow settles as it piles up; "settled" means the depth went down. Changes under 2″ show as 0″, since depth sensors wobble about an inch day to day. Station depth is natural snow in a forest clearing, not a resort's groomed base. Forecasts are for the resort's NWS grid square (about 2.5 km); the 7-day column adds up today and the next six days, with a small bar per day (hover or press for the amounts). Forecasts past about 3 days are much less certain. Always check the resort's own snow report: tap a resort's name to open its official site, where lift status (open or closed) and the snow report are on the home page.</p>
   </section>
 
+  <section class="card talk" id="talk" hidden>
+    <div class="eyebrow">Pagosa Talk · every post approved by Dave</div>
+    <h2>Local reports, questions &amp; chat</h2>
+    <div class="fm-chips" id="ptTabs"><button type="button" data-b="reports" aria-pressed="true">Local reports</button><button type="button" data-b="ask" aria-pressed="false">Ask a local</button><button type="button" data-b="chat" aria-pressed="false">Community chat</button></div>
+    <p class="cap pt-lead" id="ptLead"></p>
+    <div class="pt-list" id="ptList"><div class="pt-dim">Loading…</div></div>
+    <button type="button" class="pt-link" id="ptMore" hidden>Show older posts</button>
+    <form class="pt-form" id="ptForm" novalidate>
+      <div class="pt-replying" id="ptReplying" hidden>Replying to <b id="ptReplyName"></b> · <button type="button" class="pt-link" id="ptCancel">Cancel reply</button></div>
+      <input id="ptName" maxlength="40" autocomplete="nickname" placeholder="Your name (optional)" aria-label="Your name (optional)">
+      <textarea id="ptBody" maxlength="1000" aria-label="Your post"></textarea>
+      <input id="ptHp" class="pt-hp" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty">
+      <div class="pt-row"><button type="submit" id="ptSend">Post</button><span class="pt-count" id="ptCount">0 / 1000</span><span class="pt-msg" id="ptMsg" role="status"></span></div>
+    </form>
+    <p class="cap">Posts appear after Dave approves them. Be kind; no ads or selling, and please don't post phone numbers or addresses. Answers marked "Claude (AI)" are written by an AI and checked by Dave before they go up. For anything about safety, river levels or roads, check official sources too.</p>
+  </section>
+
 
   <div class="foot">
     <div class="byline">Created by Dave Tuggle</div>
     <div>© 2026 Dave Tuggle. All rights reserved. River, forecast and snowpack data are public-domain US government data (USGS, NWS, NRCS).</div>
-    <div>Weather: National Weather Service forecasts and station readings. Computer-model snow totals (HRRR, NWS model blend, European, GFS) from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and summed into 24- and 48-hour totals here. Measured snow: <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> volunteers via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>; "on this day" records from the NWS co-op station Pagosa Springs 1SE via ACIS. "Claude's call" is written by Claude, an AI model made by Anthropic.</div>
+    <div>Weather: National Weather Service forecasts and station readings. Computer-model snow totals (HRRR, NWS model blend, European, GFS) from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and summed into 24- and 48-hour totals here. Measured snow: <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> volunteers via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>; "on this day" records from the NWS co-op station Pagosa Springs 1SE via ACIS. "Claude's call" is written by Claude, an AI model made by Anthropic. Pagosa Talk posts are from visitors and locals, not checked for accuracy.</div>
     <div>Readings: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS 09342500</a> (15-minute, provisional). Flood stages, crests and forecast: <a href="https://water.noaa.gov/gauges/PSPC2" target="_blank" rel="noopener">NWS PSPC2</a>. Normal-for-the-date range: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS daily statistics</a> and rating curve. Snowpack: <a href="https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/874:co:SNTL/CurrentWY,0/WTEQ::value,SNWD::value,PREC::value,TOBS::value,TMAX::value,TMIN::value,TAVG::value" target="_blank" rel="noopener">NRCS SNOTEL Wolf Creek Summit (874)</a>.</div>
     <div id="footNote"></div>
   </div>
@@ -2197,6 +2239,110 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
   const tick = () => { if (!document.hidden) { liveRefresh(); if (Date.now() - norm.at > 6 * 36e5) loadExtras(); } };
   (function schedule() { setTimeout(() => { tick(); schedule(); }, msToNext27(new Date())); })();
   setInterval(renderMode, 60 * 1000);
+})();
+</script>
+
+<script>
+/* Pagosa Talk: comments (Cloudflare Worker backend). Leave API empty to hide the section. */
+(function () {
+  const API = 'https://pagosa-talk.knightspursuit.workers.dev';
+  const box = document.getElementById('talk');
+  if (!API || !box || !window.fetch) return;
+  const $ = id => document.getElementById(id);
+  const BOARDS = {
+    reports: { lead: "What's it like where you are? Snow at your place, roads, ice on the river. Say where and when.", ph: 'e.g. 5" of new snow at our place in the Lakes since 6 am. Hwy 160 plowed but icy.' },
+    ask: { lead: 'Visiting? Ask anything about Pagosa. Locals, Dave and Claude (AI) answer.', ph: 'e.g. Is the Wolf Creek pass OK for a rental car this weekend?' },
+    chat: { lead: 'Anything about Pagosa: news, ideas, recommendations.', ph: 'Say something about Pagosa…' }
+  };
+  const PAGE = 15;
+  let board = 'reports', items = [], shown = PAGE, replyTo = null, started = Date.now(), busy = false;
+  const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  $('ptName').value = store.get('ptName');
+
+  function ago(t) {
+    const m = Math.round((Date.now() - t) / 6e4);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60);
+    if (h < 24) return h + ' h ago';
+    const d = new Date(t);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function item(c, isReply) {
+    const d = el('div', 'pt-item');
+    const meta = el('div', 'pt-meta');
+    meta.append(el('b', null, c.role === 'claude' ? 'Claude' : c.name));
+    if (c.role === 'dave') meta.append(el('span', 'pt-badge dave', 'Site owner'));
+    if (c.role === 'claude') meta.append(el('span', 'pt-badge claude', 'AI'));
+    const when = el('span', null, ago(c.created_at)); when.title = new Date(c.created_at).toLocaleString(); meta.append(when);
+    d.append(meta, el('div', 'pt-body', c.body));
+    if (c.role === 'claude') d.append(el('div', 'pt-ai', 'Written by Claude, an AI, and approved by Dave. It can be wrong; check before you rely on it.'));
+    if (!isReply) {
+      const b = el('button', 'pt-link', 'Reply'); b.type = 'button';
+      b.addEventListener('click', () => startReply(c));
+      d.append(b);
+    }
+    return d;
+  }
+  function render() {
+    const tops = items.filter(c => !c.parent_id).sort((a, b) => b.created_at - a.created_at);
+    const kids = {};
+    items.filter(c => c.parent_id).forEach(c => (kids[c.parent_id] = kids[c.parent_id] || []).push(c));
+    const list = $('ptList'); list.replaceChildren();
+    if (!tops.length) list.append(el('div', 'pt-dim', 'No posts here yet. Be the first!'));
+    tops.slice(0, shown).forEach(c => {
+      const d = item(c, false);
+      const r = (kids[c.id] || []).sort((a, b) => a.created_at - b.created_at);
+      if (r.length) { const w = el('div', 'pt-replies'); r.forEach(x => w.append(item(x, true))); d.insertBefore(w, d.lastChild); }
+      list.append(d);
+    });
+    $('ptMore').hidden = tops.length <= shown;
+  }
+  async function load() {
+    try {
+      const r = await fetch(API + '/api/comments?board=' + board, { cache: 'no-store' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.status);
+      items = j.comments || []; render();
+    } catch (e) { $('ptList').replaceChildren(el('div', 'pt-dim', "Couldn't load posts right now. Try again later.")); }
+  }
+  function setBoard(b) {
+    board = b; shown = PAGE; cancelReply();
+    document.querySelectorAll('#ptTabs button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.b === b)));
+    $('ptLead').textContent = BOARDS[b].lead; $('ptBody').placeholder = BOARDS[b].ph;
+    $('ptList').replaceChildren(el('div', 'pt-dim', 'Loading…')); load();
+  }
+  function startReply(c) {
+    replyTo = c; $('ptReplyName').textContent = c.role === 'claude' ? 'Claude' : c.name; $('ptReplying').hidden = false;
+    $('ptBody').placeholder = 'Write your reply…'; $('ptBody').focus();
+  }
+  function cancelReply() { replyTo = null; $('ptReplying').hidden = true; $('ptBody').placeholder = BOARDS[board].ph; }
+  function msg(t, err) { const m = $('ptMsg'); m.textContent = t; m.className = 'pt-msg' + (err ? ' err' : ''); }
+
+  $('ptTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.b !== board) setBoard(b.dataset.b); });
+  $('ptMore').addEventListener('click', () => { shown += PAGE; render(); });
+  $('ptCancel').addEventListener('click', cancelReply);
+  $('ptBody').addEventListener('input', () => { $('ptCount').textContent = $('ptBody').value.length + ' / 1000'; });
+  $('ptForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy) return;
+    const body = $('ptBody').value.trim();
+    if (body.length < 3) { msg('Please write a little more.', true); return; }
+    busy = true; $('ptSend').disabled = true; msg('Sending…');
+    const name = $('ptName').value.trim(); store.set('ptName', name);
+    try {
+      const r = await fetch(API + '/api/comments', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ board, name, body, parent_id: replyTo ? replyTo.id : null, hp: $('ptHp').value, t: started }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+      $('ptBody').value = ''; $('ptCount').textContent = '0 / 1000'; cancelReply();
+      msg("Thanks! Your post will show up once Dave approves it.");
+    } catch (err) { msg(err.message || "Couldn't send. Please try again.", true); }
+    busy = false; $('ptSend').disabled = false;
+  });
+  box.hidden = false; const nav = $('navTalk'); if (nav) nav.hidden = false;
+  setBoard('reports');
 })();
 </script>
 
