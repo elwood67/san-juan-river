@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-25T05:28:03Z",
+  "generated": "2026-12-25T07:00:04Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-25T04:56:02+00:00",
+  "nws_updated": "2026-12-25T06:31:28+00:00",
   "afd_issued": "2026-12-25T04:50:00+00:00",
-  "headline": "Dry, cold Christmas in Pagosa with sunshine and no snow",
+  "headline": "Clear, cold Christmas morning, then sunshine and a high near 38",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "Nothing is falling in town or upwind; Durango, Cortez and Farmington all report clear skies.",
-    "Air is dry: the airport's latest reading is 9F with a dewpoint of 1F.",
-    "All four models and the NWS agree on 0.0 inches through 48 hours.",
-    "Friday night's weak system favors the northern and central mountains, well away from Pagosa."
+    "Skies are clear in town and at Durango, Cortez, Farmington and Telluride, with nothing falling upwind.",
+    "The NWS and all four computer models agree on 0.0 inches through the next 48 hours.",
+    "The air is dry: Pagosa sits at 7F with a dewpoint of 0F.",
+    "Christmas night's weak system favors the northern and central mountains, well north of us."
   ],
-  "summary": "Tonight drops to around 4 under partly cloudy skies. Christmas Day is mostly sunny with a high near 38 and light wind, then back to around 6 Friday night. Saturday is sunny, near 39, and Sunday reaches about 42. Nights stay cold, so any snowmelt can refreeze into slick spots on shaded roads by morning. No new snow is expected through the weekend. The next slight chance of snow showers comes Tuesday evening.",
-  "watch_for": "A potentially stronger storm around the new year could bring valley rain and mountain snow, but details are still uncertain.",
+  "summary": "Christmas starts near 4, then turns mostly sunny with a high near 38 and light wind. Friday night drops to around 6. Saturday is sunny near 39, Sunday reaches about 42 and Monday 43, with nights staying cold. No new snow is expected through the weekend, so roads shouldn't pick up fresh snow, though any leftover ice or packed snow can linger in shade. Slight chances of snow showers return Tuesday evening into Thursday.",
+  "watch_for": "Forecasters are watching a potentially stronger storm around New Year's, with warmer air that could mean valley rain and mountain snow.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "No new snow, but sunny skies and a breezy Christmas",
+    "headline": "No new snow, plenty of sun, gusty Christmas Day",
     "confidence": "high",
-    "summary": "No new snow through Saturday, with 46 inches on the ground at the nearby summit SNOTEL. Christmas Day is mostly sunny, near 21, with gusts as high as 35 mph and wind chills as low as -6. Saturday is sunny with lighter wind, again near 21. Sunday stays mostly sunny, near 20.",
+    "summary": "No new snow through Saturday. The nearby SNOTEL holds 46 inches, settling slowly. Christmas Day is mostly sunny near 21, with southwest gusts as high as 35 mph and wind chills as low as -6. Saturday is sunny near 21 with lighter wind. Sunday stays mostly sunny near 20, and Monday warms to about 25.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -95,42 +95,42 @@
     }
   },
   "on_this_day": {
-    "date": "2026-12-24",
-    "label": "December 24",
-    "text": "Christmas Eve has swung wildly here: downtown hit 56F in both 1906 and 1943, but plunged to -34F in 1990. The deepest snow on the ground for the date was 32 inches in 1983.",
+    "date": "2026-12-25",
+    "label": "December 25",
+    "text": "Christmas 1936 brought 23 inches of snow downtown, the most on record for the date, with 49 inches on the ground. The coldest Christmas on record here was -34F in 1990.",
     "v": 2
   },
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "A frosty morning and a sunny, cold Christmas Day make warm water especially inviting.",
+      "why": "A morning near 4 and light wind make for thick steam and a welcome warm soak.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "Mostly sunny at Wolf Creek with a high near 21; no fresh snow, and gusty wind up high.",
+      "why": "Mostly sunny at Wolf Creek with a 46-inch snowpack nearby, though gusts may reach 35 mph.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
       "activity": "Photography",
-      "why": "Mostly sunny skies, light wind in town and crisp winter air suit mountain views.",
+      "why": "Cold early air, mostly sunny skies and snowy peaks should give crisp Christmas light.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
       "activity": "Scenic Drives",
-      "why": "Dry weather and good visibility for mountain views, with no new snow expected.",
+      "why": "Mostly sunny with no new snow expected, and good visibility for mountain views.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=25"
     },
     {
-      "activity": "Wildlife Viewing",
-      "why": "Light wind and mostly sunny skies make for pleasant viewing as the afternoon warms to near 38.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
+      "activity": "Snowshoeing",
+      "why": "Sunny, dry weather and an established high-country snowpack, with afternoon temperatures in town near 38.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     }
   ],
   "now": {
-    "time": "2026-12-25T04:55:00+00:00",
-    "temp_f": 9,
-    "dewpoint_f": 1,
-    "text": ""
+    "time": "2026-12-25T06:35:00+00:00",
+    "temp_f": 7,
+    "dewpoint_f": 0,
+    "text": "Clear"
   }
 }
