@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-24T23:14:52Z",
+  "generated": "2026-12-25T05:28:03Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-24T21:42:00+00:00",
-  "afd_issued": "2026-12-24T18:32:00+00:00",
-  "headline": "Clear and cold tonight, dry and milder for Christmas Day",
+  "nws_updated": "2026-12-25T04:56:02+00:00",
+  "afd_issued": "2026-12-25T04:50:00+00:00",
+  "headline": "Dry, cold Christmas in Pagosa with sunshine and no snow",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "Skies are clear in Pagosa and at every upwind station: Durango, Cortez, Farmington and Telluride.",
-    "The air is very dry in town, with a temperature of 27F and a dewpoint of 0F.",
-    "The NWS and all four computer models agree on zero snow through the next 48 hours.",
-    "Weekend's weak systems favor the northern and central Colorado mountains, well away from Pagosa."
+    "Nothing is falling in town or upwind; Durango, Cortez and Farmington all report clear skies.",
+    "Air is dry: the airport's latest reading is 9F with a dewpoint of 1F.",
+    "All four models and the NWS agree on 0.0 inches through 48 hours.",
+    "Friday night's weak system favors the northern and central mountains, well away from Pagosa."
   ],
-  "summary": "No snow for Christmas Eve or Christmas Day. Tonight is mostly clear with a low around 4, then Christmas Day turns mostly sunny with a high near 40. Friday night drops to around 5. Saturday is sunny and near 40, Sunday near 42 and Monday near 44, with cold nights throughout. Winds in town stay light. No new snow is expected on the roads, but any snowmelt can refreeze after dark. Tuesday has a slight chance of snow showers with little or no accumulation.",
-  "watch_for": "Warmer afternoons could loosen river ice, and the NWS says ice jam releases are possible on area rivers this weekend.",
+  "summary": "Tonight drops to around 4 under partly cloudy skies. Christmas Day is mostly sunny with a high near 38 and light wind, then back to around 6 Friday night. Saturday is sunny, near 39, and Sunday reaches about 42. Nights stay cold, so any snowmelt can refreeze into slick spots on shaded roads by morning. No new snow is expected through the weekend. The next slight chance of snow showers comes Tuesday evening.",
+  "watch_for": "A potentially stronger storm around the new year could bring valley rain and mountain snow, but details are still uncertain.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "No new snow, but sunshine and a breezy Christmas Day",
+    "headline": "No new snow, but sunny skies and a breezy Christmas",
     "confidence": "high",
-    "summary": "Expect a dry stretch on the existing base, with 46 inches at the summit SNOTEL. Christmas Day is mostly sunny with a high near 21, gusts as high as 35 mph and wind chills as low as -6. Saturday is sunny, near 21, with lighter wind. Sunday stays dry and near 20.",
+    "summary": "No new snow through Saturday, with 46 inches on the ground at the nearby summit SNOTEL. Christmas Day is mostly sunny, near 21, with gusts as high as 35 mph and wind chills as low as -6. Saturday is sunny with lighter wind, again near 21. Sunday stays mostly sunny, near 20.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -103,34 +103,34 @@
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "Clear, cold air and very light wind make for a steamy Christmas Eve soak.",
+      "why": "A frosty morning and a sunny, cold Christmas Day make warm water especially inviting.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "Wolf Creek has sunshine and a solid snowpack, though no fresh snow is coming.",
+      "why": "Mostly sunny at Wolf Creek with a high near 21; no fresh snow, and gusty wind up high.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
       "activity": "Photography",
-      "why": "Clear skies, low winter sun and snowy high peaks make for crisp views.",
+      "why": "Mostly sunny skies, light wind in town and crisp winter air suit mountain views.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
-      "activity": "Snowshoeing",
-      "why": "Sunny, dry weather and light valley winds suit an outing where there's snow cover up high.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
+      "activity": "Scenic Drives",
+      "why": "Dry weather and good visibility for mountain views, with no new snow expected.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=25"
     },
     {
-      "activity": "Galleries",
-      "why": "A warm indoor stop as temperatures slide this evening; check holiday hours first.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
+      "activity": "Wildlife Viewing",
+      "why": "Light wind and mostly sunny skies make for pleasant viewing as the afternoon warms to near 38.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     }
   ],
   "now": {
-    "time": "2026-12-24T22:35:00+00:00",
-    "temp_f": 27,
-    "dewpoint_f": 0,
-    "text": "Clear"
+    "time": "2026-12-25T04:55:00+00:00",
+    "temp_f": 9,
+    "dewpoint_f": 1,
+    "text": ""
   }
 }
