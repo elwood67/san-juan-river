@@ -526,7 +526,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
   </section>
 
   <section class="card talk" id="talk" hidden>
-    <div class="eyebrow">Pagosa Talk · every post approved by Dave</div>
+    <div class="eyebrow">Pagosa Talk · every post approved by an admin</div>
     <h2>Local reports, questions &amp; chat</h2>
     <div class="fm-chips" id="ptTabs"><button type="button" data-b="reports" aria-pressed="true">Local reports</button><button type="button" data-b="ask" aria-pressed="false">Ask a local</button><button type="button" data-b="chat" aria-pressed="false">Community chat</button></div>
     <p class="cap pt-lead" id="ptLead"></p>
@@ -539,7 +539,7 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
       <input id="ptHp" class="pt-hp" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave this empty">
       <div class="pt-row"><button type="submit" id="ptSend">Post</button><span class="pt-count" id="ptCount">0 / 1000</span><span class="pt-msg" id="ptMsg" role="status"></span></div>
     </form>
-    <p class="cap">Posts appear after Dave approves them. Be kind; no ads or selling, and please don't post phone numbers or addresses. Answers marked "Claude (AI)" are written by an AI and checked by Dave before they go up. For anything about safety, river levels or roads, check official sources too.</p>
+    <p class="cap">Posts appear after an admin approves them. Be kind; no ads or selling, and please don't post phone numbers or addresses. Answers marked "Claude (AI)" are written by an AI and checked by an admin before they go up. For anything about safety, river levels or roads, check official sources too.</p>
   </section>
 
 
@@ -2251,7 +2251,7 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
   const $ = id => document.getElementById(id);
   const BOARDS = {
     reports: { lead: "What's it like where you are? Snow at your place, roads, ice on the river. Say where and when.", ph: 'e.g. 5" of new snow at our place in the Lakes since 6 am. Hwy 160 plowed but icy.' },
-    ask: { lead: 'Visiting? Ask anything about Pagosa. Locals, Dave and Claude (AI) answer.', ph: 'e.g. Is the Wolf Creek pass OK for a rental car this weekend?' },
+    ask: { lead: 'Visiting? Ask anything about Pagosa. Locals, the admin and Claude (AI) answer.', ph: 'e.g. Is the Wolf Creek pass OK for a rental car this weekend?' },
     chat: { lead: 'Anything about Pagosa: news, ideas, recommendations.', ph: 'Say something about Pagosa…' }
   };
   const PAGE = 15;
@@ -2272,12 +2272,12 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
   function item(c, isReply) {
     const d = el('div', 'pt-item');
     const meta = el('div', 'pt-meta');
-    meta.append(el('b', null, c.role === 'claude' ? 'Claude' : c.name));
-    if (c.role === 'dave') meta.append(el('span', 'pt-badge dave', 'Site owner'));
+    meta.append(el('b', null, c.role === 'claude' ? 'Claude' : c.role === 'dave' ? 'Admin' : c.name));
+    if (c.role === 'dave') meta.append(el('span', 'pt-badge dave', 'Site admin'));
     if (c.role === 'claude') meta.append(el('span', 'pt-badge claude', 'AI'));
     const when = el('span', null, ago(c.created_at)); when.title = new Date(c.created_at).toLocaleString(); meta.append(when);
     d.append(meta, el('div', 'pt-body', c.body));
-    if (c.role === 'claude') d.append(el('div', 'pt-ai', 'Written by Claude, an AI, and approved by Dave. It can be wrong; check before you rely on it.'));
+    if (c.role === 'claude') d.append(el('div', 'pt-ai', 'Written by Claude, an AI, and approved by an admin. It can be wrong; check before you rely on it.'));
     if (!isReply) {
       const b = el('button', 'pt-link', 'Reply'); b.type = 'button';
       b.addEventListener('click', () => startReply(c));
@@ -2314,7 +2314,7 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
     $('ptList').replaceChildren(el('div', 'pt-dim', 'Loading…')); load();
   }
   function startReply(c) {
-    replyTo = c; $('ptReplyName').textContent = c.role === 'claude' ? 'Claude' : c.name; $('ptReplying').hidden = false;
+    replyTo = c; $('ptReplyName').textContent = c.role === 'claude' ? 'Claude' : c.role === 'dave' ? 'Admin' : c.name; $('ptReplying').hidden = false;
     $('ptBody').placeholder = 'Write your reply…'; $('ptBody').focus();
   }
   function cancelReply() { replyTo = null; $('ptReplying').hidden = true; $('ptBody').placeholder = BOARDS[board].ph; }
@@ -2337,7 +2337,7 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
       $('ptBody').value = ''; $('ptCount').textContent = '0 / 1000'; cancelReply();
-      msg("Thanks! Your post will show up once Dave approves it.");
+      msg("Thanks! Your post will show up once an admin approves it.");
     } catch (err) { msg(err.message || "Couldn't send. Please try again.", true); }
     busy = false; $('ptSend').disabled = false;
   });
