@@ -10,6 +10,7 @@
 //   BOT_TOKEN        secret (optional): lets the forecast job draft answers
 //
 // Every visitor post and every Claude draft waits for approval at /admin.
+// /api/roads relays CDOT's Wolf Creek Pass (US 160) road conditions, trimmed and cached 5 minutes.
 
 const BOARDS = { reports: 'Local Reports', ask: 'Ask a Local', chat: 'Community Chat' };
 const MAX_BODY = 1000, MAX_NAME = 40;
@@ -30,6 +31,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS comments_parent ON comments (parent_id)`,
   `CREATE TABLE IF NOT EXISTS hits (kind TEXT NOT NULL, ip_hash TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS hits_k ON hits (kind, ip_hash, at)`,
+  `CREATE TABLE IF NOT EXISTS cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)`,
 ];
 let schemaReady = false;
 
@@ -260,6 +262,92 @@ async function botDraft(req, env) {
   return json({ ok: true });
 }
 
+
+// ---------- Wolf Creek Pass road conditions (CDOT COtrip, public, no key) ----------
+// CDOT's feeds are statewide (the winter-driving one is ~5 MB), so this Worker pulls them,
+// keeps only US 160 over the pass, and saves the small result in D1 for 5 minutes.
+const CDOT = 'https://api-511x-co.carsprogram.org/events/map-features?eventClassifications=';
+const ROAD_LAYERS = ['roadClosures', 'chainLaws', 'winterDriving', 'roadReports', 'roadWork'];
+const PASS = { route: 'US 160', from: 140, to: 190 };   // mile points: Pagosa Springs (about 143) to South Fork (about 186)
+const ROADS_TTL = 5 * 6e4;
+let roadsMem = null;
+
+function closeBrace(t, i) {   // index of the } matching the { at t[i], skipping strings
+  let depth = 0, inStr = false;
+  for (let k = i; k < t.length; k++) {
+    const c = t.charCodeAt(k);
+    if (inStr) { if (c === 92) k++; else if (c === 34) inStr = false; continue; }
+    if (c === 34) inStr = true;
+    else if (c === 123) depth++;
+    else if (c === 125 && --depth === 0) return k;
+  }
+  return -1;
+}
+
+function htmlText(h) {
+  return String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').trim();
+}
+
+async function roadLayer(layer, now, base) {
+  const r = await fetch(base + layer, { headers: { accept: 'application/json', 'user-agent': 'PagosaRiverWeatherSnow/1.0 (elwood67.github.io)' } });
+  if (!r.ok) throw new Error(layer + ' HTTP ' + r.status);
+  const t = await r.text();
+  const KEY = '"route":"' + PASS.route + '"', HEAD = '{"type":"Feature","properties":';
+  const out = [];
+  let i = 0;
+  while ((i = t.indexOf(KEY, i)) !== -1) {
+    const s = t.lastIndexOf(HEAD, i);
+    const ps = s + HEAD.length;
+    const e = s < 0 ? -1 : closeBrace(t, ps);
+    if (e < 0 || e < i) { i += KEY.length; continue; }
+    i = e;
+    let p; try { p = JSON.parse(t.slice(ps, e + 1)); } catch (err) { continue; }
+    const rep = p.eventReport || {}, loc = rep.location || {}, ed = rep.eventDescription || {};
+    const a = Number((loc.primaryPoint || {}).linearReference), b = Number((loc.secondaryPoint || {}).linearReference);
+    const lo = Math.min(a, isFinite(b) ? b : a), hi = Math.max(a, isFinite(b) ? b : a);
+    if (!isFinite(lo) || hi < PASS.from || lo > PASS.to) continue;
+    const begin = (rep.beginTime || {}).time, end = (rep.endTime || {}).time;
+    if (begin && begin > now + 10 * 6e4) continue;   // scheduled for later
+    if (end && end < now) continue;                  // already over
+    out.push({
+      layer, id: p.id, title: p.title || '', condition: ed.tellMeText || ed.headlinePhrase || p.title || '',
+      where: ed.descriptionBrief || '', text: htmlText(p.description || ed.descriptionFull), updated: p.updated || null,
+      from: Math.round(lo * 10) / 10, to: Math.round(hi * 10) / 10, link: 'https://www.cotrip.org/events/' + encodeURIComponent(p.id || ''),
+    });
+  }
+  return out;
+}
+
+async function buildRoads(env) {
+  const now = Date.now();
+  const base = env.CDOT_BASE || CDOT;   // CDOT_BASE only for testing
+  const got = await Promise.allSettled(ROAD_LAYERS.map(l => roadLayer(l, now, base)));
+  const items = [], missing = [], seen = new Set();
+  got.forEach((g, n) => {
+    if (g.status !== 'fulfilled') { missing.push(ROAD_LAYERS[n]); return; }
+    for (const it of g.value) { if (!seen.has(it.id)) { seen.add(it.id); items.push(it); } }
+  });
+  return { fetched_at: now, source: 'CDOT COtrip', pass: PASS, items, missing };
+}
+
+async function roads(env) {
+  const now = Date.now();
+  if (roadsMem && now - roadsMem.fetched_at < ROADS_TTL) return roadsMem;
+  const row = await env.DB.prepare(`SELECT v, at FROM cache WHERE k='roads'`).first();
+  if (row && now - row.at < ROADS_TTL) { roadsMem = JSON.parse(row.v); return roadsMem; }
+  let fresh = null;
+  try { fresh = await buildRoads(env); } catch (e) { fresh = null; }
+  if (fresh && fresh.missing.length < ROAD_LAYERS.length) {
+    roadsMem = fresh;
+    await env.DB.prepare(`INSERT INTO cache (k, v, at) VALUES ('roads', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, at=excluded.at`)
+      .bind(JSON.stringify(fresh), fresh.fetched_at).run();
+    return fresh;
+  }
+  if (row) { const old = JSON.parse(row.v); old.stale = true; return old; }   // CDOT unreachable: hand back the last good copy, marked stale
+  return { fetched_at: null, source: 'CDOT COtrip', pass: PASS, items: [], missing: ROAD_LAYERS, error: 'CDOT could not be reached.' };
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -293,6 +381,8 @@ export default {
         if (p === '/api/bot/questions') return botQuestions(env);
         if (p === '/api/bot/draft' && req.method === 'POST') return botDraft(req, env);
       }
+      if (p === '/api/roads' && req.method === 'GET')   // public data: any site may read it
+        return json(await roads(env), 200, { 'access-control-allow-origin': '*', 'cache-control': 'public, max-age=120' });
       if (p === '/') return json({ ok: true, service: 'Pagosa Talk', boards: Object.keys(BOARDS) }, 200, cors);
       return json({ error: 'Not found.' }, 404, cors);
     } catch (e) {

@@ -191,6 +191,13 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-ai.wx-late{opacity:.85}
 .today h2{margin:2px 0 10px}
 .talk h2{margin:2px 0 10px}
+.wx-road{margin-top:12px;border:1px solid var(--line);border-left:4px solid var(--rc,var(--line));border-radius:10px;padding:12px 14px;background:var(--panel)}
+.wx-road-h{font:700 17px/1.25 var(--display);margin:4px 0 6px}
+.wx-road ul{margin:6px 0 4px;padding-left:18px}
+.wx-road li{margin:3px 0}
+.wx-road .rd-tag{font:600 11px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.wx-road .rd-alert{font-weight:700}
+.wx-road .rd-old{color:#c2412d;font-weight:600}
 .pt-lead{margin:10px 0 4px}
 .pt-list{margin-top:6px}
 .pt-item{border-top:1px solid var(--line);padding:10px 0}
@@ -453,6 +460,12 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
         <div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Snow in town</th><th>Next 24 h</th><th>Next 48 h</th></tr></thead><tbody id="wxCmp"></tbody></table></div>
       </details>
       <p class="cap" id="wxAiCap"></p>
+    </div>
+    <div class="wx-road" id="wxRoad" hidden>
+      <div class="eyebrow">Wolf Creek Pass road · US 160 · from CDOT, live</div>
+      <div class="wx-road-h" id="wxRoadHead"></div>
+      <ul id="wxRoadList"></ul>
+      <p class="cap" id="wxRoadCap"></p>
     </div>
     <div class="wx-otd" id="wxOtd" hidden>
       <div class="eyebrow" id="wxOtdH">On this day in Pagosa</div>
@@ -2243,9 +2256,10 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
 </script>
 
 <script>
-/* Pagosa Talk: comments (Cloudflare Worker backend). Leave API empty to hide the section. */
+/* Pagosa Talk: comments, plus the Wolf Creek Pass road relay (Cloudflare Worker backend). Leave PT_API empty to hide both. */
+const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
 (function () {
-  const API = 'https://pagosa-talk.knightspursuit.workers.dev';
+  const API = PT_API;
   const box = document.getElementById('talk');
   if (!API || !box || !window.fetch) return;
   const $ = id => document.getElementById(id);
@@ -2343,6 +2357,57 @@ $('safety').addEventListener('click', e => { if (e.target.closest('summary') && 
   });
   box.hidden = false; const nav = $('navTalk'); if (nav) nav.hidden = false;
   setBoard('reports');
+})();
+
+/* Wolf Creek Pass road conditions: CDOT COtrip, trimmed to US 160 over the pass by the Worker. */
+(function () {
+  const box = document.getElementById('wxRoad');
+  if (!PT_API || !box || !window.fetch) return;
+  const $ = id => document.getElementById(id);
+  const ORDER = { roadClosures: 0, chainLaws: 1, winterDriving: 2, roadReports: 3, roadWork: 4 };
+  const TAG = { roadClosures: 'Closure', chainLaws: 'Chain / traction law', winterDriving: 'Road conditions', roadReports: 'Traffic', roadWork: 'Road work' };
+  const COLOR = { roadClosures: '#c2412d', chainLaws: '#d9663a', winterDriving: '#5b7fd6' };
+  const COTRIP = '<a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip ↗</a>';
+  const clock = t => new Date(t).toLocaleString('en-US', { timeZone: 'America/Denver', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function render(j) {
+    const items = (j.items || []).slice().sort((a, b) => ORDER[a.layer] - ORDER[b.layer]);
+    const top = items.find(i => i.layer === 'roadClosures') || items.find(i => i.layer === 'chainLaws') || items.find(i => i.layer === 'winterDriving');
+    const cond = items.filter(i => i.layer === 'winterDriving');
+    let head;
+    if (!j.fetched_at) head = "Couldn't get CDOT's report right now";
+    else if (items.some(i => i.layer === 'roadClosures')) head = 'Closure reported on the pass';
+    else if (cond.length) head = cond[0].condition;
+    else head = 'No winter conditions, closures or chain laws reported';
+    $('wxRoadHead').textContent = head;
+    box.style.setProperty('--rc', top ? COLOR[top.layer] : 'var(--line)');
+    $('wxRoadList').innerHTML = items.map(i => '<li><span class="rd-tag">' + TAG[i.layer] + '</span>' +
+      '<span' + (i.layer === 'roadClosures' || i.layer === 'chainLaws' ? ' class="rd-alert"' : '') + '>' + esc(i.condition) + '</span>' +
+      (i.where ? ' · ' + esc(i.where) : '') + (/^https:\/\/www\.cotrip\.org\//.test(i.link || '') ? ' · <a href="' + esc(i.link) + '" target="_blank" rel="noopener">details ↗</a>' : '') + '</li>').join('');
+    const newest = Math.max(0, ...items.map(i => i.updated || 0));
+    let cap = '';
+    if (!j.fetched_at) cap = 'Check ' + COTRIP + ' or call 511 for the pass.';
+    else {
+      if (j.stale) cap += '<span class="rd-old">CDOT could not be reached just now; this is the last report we got (' + clock(j.fetched_at) + '). </span>';
+      if (newest) {
+        const h = (Date.now() - newest) / 36e5;
+        cap += (h > 12 ? '<span class="rd-old">CDOT last updated this ' + Math.round(h) + ' hours ago. </span>' : 'CDOT updated this ' + clock(newest) + '. ');
+      }
+      if (!items.length) cap += 'CDOT lists nothing for US 160 between Pagosa Springs and South Fork right now; they don\'t report every patch of ice. ';
+      cap += 'From CDOT\'s COtrip, checked every few minutes. Conditions on the pass change fast: check ' + COTRIP + ', the pass cameras there, or call 511 before you go.';
+    }
+    $('wxRoadCap').innerHTML = cap;
+    box.hidden = false;
+  }
+  async function load() {
+    try {
+      const r = await fetch(PT_API + '/api/roads', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+    } catch (e) { render({ fetched_at: null, items: [] }); }
+  }
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 10 * 6e4);
 })();
 </script>
 

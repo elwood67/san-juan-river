@@ -33,6 +33,7 @@ WC = {'lat': 37.4640, 'lon': -106.7840, 'grid': 'PUB/16,35', 'snotel': '874:CO:S
 # "On this day in Pagosa": the downtown NWS co-op weather station (daily records Dec 1906 - Jan 2020)
 # and the USGS river gauge in town (daily averages since Oct 1935)
 HIST = {'coop': '056258', 'usgs': '09342500'}
+ROADS = os.environ.get('ROADS_URL', 'https://pagosa-talk.knightspursuit.workers.dev/api/roads')   # CDOT's Wolf Creek Pass report, trimmed by the Pagosa Talk Worker
 OTD_VERSION = 2   # bump to make today's "on this day" be rewritten once (v2: stale river readings are no longer shown as current)
 # "What's good today": the visitor center's own activity categories, with the id of each one's listing page there
 VP = 'https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id='
@@ -148,7 +149,12 @@ def gather_wolf_creek(now, start):
             afd = get(pl[0]['@id']) if pl else {}
         except Exception:
             afd = {}
-        return dict(fc=fc, table=table, daily=series(daily), hourly=series(hourly), afd=afd)
+        try:
+            roads = get(ROADS)
+        except Exception as e:
+            roads = None
+            print(f'(Wolf Creek Pass road report unavailable: {e})')
+        return dict(fc=fc, table=table, daily=series(daily), hourly=series(hourly), afd=afd, roads=roads)
     except Exception as e:
         print(f'(Wolf Creek data unavailable, town forecast only: {e})')
         return None
@@ -344,7 +350,22 @@ def wc_source(w):
             '\nLast 36 hours, every 3 hours, Pagosa time (MST) - depth (in): ' + hr('SNWD') + '\n  water (in): ' + hr('WTEQ') +
             '\n\nSNOW TOTALS AT THE WOLF CREEK SKI AREA FROM EACH SOURCE, starting this hour:\n' + table_text(w['table']) +
             '\n\nNWS 7-DAY FORECAST FOR THE WOLF CREEK SKI AREA:\n' + '\n'.join(f"{p['name']}: {p['detailedForecast']}" for p in w['fc']['periods']) +
-            ('\n\nNWS PUEBLO FORECASTER DISCUSSION (covers Wolf Creek Pass):\n' + afd_core(w['afd'].get('productText'))[:6000] if w['afd'].get('productText') else ''))
+            ('\n\nNWS PUEBLO FORECASTER DISCUSSION (covers Wolf Creek Pass):\n' + afd_core(w['afd'].get('productText'))[:6000] if w['afd'].get('productText') else '') +
+            roads_source(w.get('roads')))
+
+
+
+def roads_source(r):
+    """CDOT's report for US 160 over Wolf Creek Pass, as text for Claude. Empty if unavailable or stale."""
+    if not r or not r.get('fetched_at') or r.get('stale') or len(r.get('missing') or []) >= 3:
+        return ''
+    den = timezone(timedelta(hours=-7))
+    when = lambda ms: datetime.fromtimestamp(ms / 1000, den).strftime('%a %I:%M %p') if ms else 'time not given'
+    names = {'roadClosures': 'CLOSURE', 'chainLaws': 'CHAIN/TRACTION LAW', 'winterDriving': 'ROAD CONDITIONS', 'roadReports': 'TRAFFIC', 'roadWork': 'ROAD WORK'}
+    lines = [f"- {names.get(i['layer'], i['layer'])} ({i.get('where') or 'on the pass'}, CDOT updated {when(i.get('updated'))}): {i.get('condition')}"
+             for i in r.get('items', [])]
+    return ('\n\nWOLF CREEK PASS ROAD, US 160 between Pagosa Springs and South Fork (CDOT COtrip, checked ' + when(r['fetched_at']) + '):\n' +
+            ('\n'.join(lines) if lines else 'CDOT reports no winter driving conditions, closures, chain laws or traffic problems on this stretch.'))
 
 
 PROMPT = """You are making the forecast for a local website in Pagosa Springs, Colorado (town about 7,100 ft; Wolf Creek Pass to the northeast).
@@ -365,6 +386,9 @@ WOLF CREEK: if the data has a WOLF CREEK SKI AREA section, also make your own ca
 the same careful way (weigh the SNOTEL station's recent depth and water changes, the models and the NWS; mountain snow is
 very different from town, so don't mix the two). Same limits: don't go above the wettest Wolf Creek source. If there is no
 such section, set "wolf_creek" to null.
+If there is a WOLF CREEK PASS ROAD section, you may mention the pass road in a few words in the Wolf Creek summary, only as
+CDOT reports it (for example "CDOT reports icy, snow-packed spots on the pass"). Don't predict road conditions, and never
+call the road safe, clear or fine unless CDOT's own words say so.
 
 WHAT'S GOOD TODAY: pick the three to five activities from the ACTIVITY LIST that suit today best in Pagosa, given the
 weather, snow, river and the time of year, for locals and visitors. Only pick things that really happen in Pagosa at this
@@ -451,6 +475,7 @@ def check_wc(w, source, wc_table):
     snow_checks(w['snow'], wc_table, res, allowed, 'Wolf Creek ')
     for n in NUM.findall(w['headline'] + ' ' + w['summary']):
         res.append((n in allowed, f'Wolf Creek number {n} comes from the data or its own estimate'))
+    res.append((not re.search(r'\bsafe(ly|ty)?\b', w['headline'] + ' ' + w['summary'], re.I), 'Wolf Creek call makes no safety claims'))
     return res
 
 
