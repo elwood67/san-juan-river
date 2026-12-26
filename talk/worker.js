@@ -8,6 +8,8 @@
 //                    e.g. https://elwood67.github.io
 //   DISCORD_WEBHOOK  secret (optional): Discord webhook URL for new-post pings
 //   BOT_TOKEN        secret (optional): lets the forecast job draft answers
+//   GH_TOKEN         secret (optional): GitHub token (Actions read & write on san-juan-river) so the
+//                    cron triggers can start Claude's forecast on time
 //
 // Every visitor post and every Claude draft waits for approval at /admin.
 // /api/roads relays CDOT's Wolf Creek Pass (US 160) road conditions, trimmed and cached 5 minutes.
@@ -190,11 +192,13 @@ async function adminList(env) {
     `SELECT c.id, c.board, c.parent_id, c.name, c.body, c.role, c.created_at, p.name AS parent_name
        FROM comments c LEFT JOIN comments p ON p.id = c.parent_id
       WHERE c.status='approved' ORDER BY c.created_at DESC LIMIT 60`).all()).results;
-  return json({ pending, recent, boards: BOARDS });
+  const trow = await env.DB.prepare(`SELECT v FROM cache WHERE k='trigger'`).first();
+  return json({ pending, recent, boards: BOARDS, triggers: trow ? JSON.parse(trow.v) : [], trigger_ready: !!env.GH_TOKEN });
 }
 
 async function adminAction(req, env, action) {
   const d = await body(req) || {};
+  if (action === 'run-forecast') return json(await runForecast(env, 'manual'));
   const id = Number(d.id);
   if (action === 'approve') {
     const row = await env.DB.prepare(`SELECT id FROM comments WHERE id=? AND status='pending'`).bind(id).first();
@@ -348,6 +352,47 @@ async function roads(env) {
   return { fetched_at: null, source: 'CDOT COtrip', pass: PASS, items: [], missing: ROAD_LAYERS, error: 'CDOT could not be reached.' };
 }
 
+
+// ---------- On-time forecast trigger ----------
+// GitHub's own scheduler runs hours late or skips. Cloudflare's cron triggers (set in the dashboard)
+// call this at 4:41 am, 11:43 am and 5:47 pm Pagosa time, and it presses GitHub's "Run workflow" button.
+// Needs the secret GH_TOKEN: a fine-grained GitHub token for elwood67/san-juan-river with Actions read & write only.
+const GH = { repo: 'elwood67/san-juan-river', workflow: 'ai-forecast.yml', ref: 'main' };
+
+async function logTrigger(env, entry) {
+  try {
+    const row = await env.DB.prepare(`SELECT v FROM cache WHERE k='trigger'`).first();
+    const list = row ? JSON.parse(row.v) : [];
+    list.unshift(entry);
+    await env.DB.prepare(`INSERT INTO cache (k, v, at) VALUES ('trigger', ?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v, at=excluded.at`)
+      .bind(JSON.stringify(list.slice(0, 15)), entry.at).run();
+  } catch (e) { /* logging never blocks the trigger */ }
+}
+
+async function runForecast(env, who) {
+  const at = Date.now();
+  if (!env.GH_TOKEN) { const r = { at, who, ok: false, status: 0, note: 'GH_TOKEN secret not set' }; await logTrigger(env, r); return r; }
+  let status = 0, note = '';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const r = await fetch(`${env.GH_API || 'https://api.github.com'}/repos/${GH.repo}/actions/workflows/${GH.workflow}/dispatches`, {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28',
+                   'user-agent': 'pagosa-talk-worker', 'content-type': 'application/json' },
+        body: JSON.stringify({ ref: GH.ref, inputs: { who } }),
+      });
+      status = r.status;
+      if (r.status === 204) { note = attempt > 1 ? 'worked on 2nd try' : ''; break; }
+      note = (await r.text()).slice(0, 200);
+      if (r.status < 500) break;   // a bad token or setting won't fix itself on a retry
+    } catch (e) { note = String(e).slice(0, 200); }
+    await new Promise(res => setTimeout(res, 5000));
+  }
+  const result = { at, who, ok: status === 204, status, note };
+  await logTrigger(env, result);
+  return result;
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -389,6 +434,11 @@ export default {
       return json({ error: 'Server error.' }, 500, cors);
     }
   },
+
+  async scheduled(event, env, ctx) {   // Cloudflare cron trigger
+    await ensureSchema(env);
+    ctx.waitUntil(runForecast(env, 'worker'));
+  },
 };
 
 // ---------- moderation page (served at /admin) ----------
@@ -417,6 +467,8 @@ button{font:600 14px system-ui;border:0;border-radius:8px;padding:9px 14px;curso
   <div class="row"><button class="plain" id="reload">Refresh</button><button class="plain" id="out">Lock</button></div>
   <div id="msg"></div>
   <h2>Waiting for approval (<span id="np">0</span>)</h2><div id="pending"></div>
+  <h2>Claude's forecast</h2>
+  <div class="card"><button class="ap" id="runfc">Run forecast now</button><div class="meta" id="trig" style="margin-top:8px"></div></div>
   <h2>Post as Dave</h2>
   <div class="card"><div class="row"><select id="nb"></select></div><textarea id="nt" placeholder="Write a post…"></textarea><button class="ap" id="np2">Post now</button></div>
   <h2>Live on the site (latest 60)</h2><div id="recent"></div>
@@ -443,11 +495,13 @@ function card(c,pending){const d=document.createElement('div');d.className='card
 async function load(m){try{const j=await api('list');BOARDS=j.boards;show(true);
  $('np').textContent=j.pending.length;$('pending').replaceChildren(...(j.pending.length?j.pending.map(c=>card(c,true)):[Object.assign(document.createElement('div'),{className:'meta',textContent:'Nothing waiting.'})]));
  $('recent').replaceChildren(...j.recent.map(c=>card(c,false)));
+ $('trig').innerHTML=(j.trigger_ready?'':'<b>Not set up yet:</b> add the GH_TOKEN secret on the Worker.<br>')+(j.triggers.length?'Recent starts:<br>'+j.triggers.slice(0,8).map(t=>when(t.at)+' · '+(t.who==='worker'?'on schedule':'you')+' · '+(t.ok?'started':'<b style="color:var(--bad)">failed ('+t.status+') '+esc(t.note)+'</b>')).join('<br>'):'No starts yet.');
  if(!$('nb').options.length)$('nb').innerHTML=Object.entries(BOARDS).map(([k,v])=>'<option value="'+k+'">'+esc(v)+'</option>').join('');
  $('msg').textContent=m||'Updated '+new Date().toLocaleTimeString();}catch(e){$('msg').textContent=e.message;}}
 $('go').onclick=()=>{PW=$('pw').value;sessionStorage.setItem('ptpw',PW);load();};
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('go').click();};
 $('reload').onclick=()=>load();$('out').onclick=()=>{sessionStorage.removeItem('ptpw');PW='';show(false);};
+$('runfc').onclick=async()=>{$('runfc').disabled=true;try{const r=await api('run-forecast',{});load(r.ok?'Forecast started. It takes about 2 minutes, and the site picks it up within 5 more.':'Could not start it: '+r.status+' '+r.note);}catch(e){$('msg').textContent=e.message;}$('runfc').disabled=false;};
 $('np2').onclick=async()=>{const t=$('nt').value.trim();if(!t)return;try{await api('post',{board:$('nb').value,body:t});$('nt').value='';load('Posted.');}catch(e){$('msg').textContent=e.message;}};
 if(PW)load();
 </script></div></body></html>`;

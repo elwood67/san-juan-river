@@ -2,6 +2,9 @@ name: Claude's Pagosa forecast
 
 on:
   schedule:
+    # BACKUP ONLY. The Pagosa Talk Cloudflare Worker starts each run on time (its cron triggers press
+    # "Run workflow" with who=worker). These GitHub runs are often hours late; the script skips them when
+    # a forecast less than 2.5 hours old already exists.
     # About 5 am, noon and 6 pm in Pagosa. GitHub's clock is UTC: Colorado is UTC-7 in winter (these run
     # an hour later while daylight saving is on). Off the top of the hour on purpose: GitHub is busiest at :00
     # and delays or skips scheduled runs then (the first noon run started 4.6 hours late). Set a little early
@@ -9,7 +12,12 @@ on:
     - cron: '41 11 * * *'
     - cron: '43 18 * * *'
     - cron: '47 0 * * *'
-  workflow_dispatch:           # "Run workflow" button on the Actions tab
+  workflow_dispatch:           # "Run workflow" button on the Actions tab (always runs)
+    inputs:
+      who:
+        description: 'Who started it (manual always runs; worker/schedule skip if a recent forecast exists)'
+        default: 'manual'
+        required: false
 
 permissions:
   contents: write
@@ -29,6 +37,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
+          RUN_BY: ${{ github.event_name == 'schedule' && 'schedule' || inputs.who || 'manual' }}
         run: python3 scripts/ai_forecast.py
 
       - name: Save it to the repo

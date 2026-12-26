@@ -527,7 +527,26 @@ def check(ai, source, table):
     return res
 
 
+SKIP_IF_NEWER_MIN = 150
+
+
+def recent_forecast_minutes():
+    """Minutes since the saved forecast was made, or None."""
+    try:
+        with open(OUT, encoding='utf-8') as f:
+            g = json.load(f).get('generated')
+        return (datetime.now(timezone.utc) - iso(g)).total_seconds() / 60
+    except Exception:
+        return None
+
+
 def main():
+    run_by = os.environ.get('RUN_BY', 'manual')
+    age = recent_forecast_minutes()
+    if run_by in ('schedule', 'worker') and age is not None and age < SKIP_IF_NEWER_MIN:
+        print(f'Skipping: started by {run_by}, and the saved forecast is only {age:.0f} minutes old (limit {SKIP_IF_NEWER_MIN}).')
+        return 0
+    print(f'Started by {run_by}; saved forecast age: ' + (f'{age:.0f} min' if age is not None else 'none'))
     d = gather()
     source = build_source(d)
     try:
