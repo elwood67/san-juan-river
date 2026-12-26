@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-26T06:42:12Z",
+  "generated": "2026-12-26T15:28:23Z",
   "model": "claude-opus-5-6",
   "nws_updated": "2026-12-26T06:31:05+00:00",
-  "afd_issued": "2026-12-26T04:46:00+00:00",
-  "headline": "Dry and sunny weekend in town, with cold mornings",
+  "afd_issued": "2026-12-26T11:16:00+00:00",
+  "headline": "Sunny, cold mornings and no snow in town this weekend",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "Nothing is falling in town or at Durango, Cortez, Farmington or Telluride, and visibility is 10 miles everywhere.",
-    "The air is dry: the airport reads 27F with a dewpoint of 12F, so any stray flake would likely evaporate.",
-    "The NWS forecast and all four computer models agree on 0 inches for the next 48 hours.",
-    "Tonight's quick system favors the northern mountains; cloud bases over Pagosa remain well above the ground."
+    "Skies are clear in town, Durango, Cortez and Farmington, with nothing falling at any reporting station.",
+    "The NWS and all four computer models agree on 0.0 inches in town through the next 48 hours.",
+    "The air is dry: the airport's last full reading was 10F with a dewpoint of 3F.",
+    "Sunday evening's quick wave looks weak, and forecasters keep its light snow over the mountains."
   ],
-  "summary": "Clouds thin overnight, with patchy fog after 4am and a low around 7. Saturday is sunny with a high near 38, then a low around 13. Sunday is mostly sunny, near 41. Highs reach about 43 Monday through Wednesday, with lows from 9 to 21. Winds stay light through the weekend. CDOT reports icy spots on US 160 toward South Fork. Slight chances of snow showers return Thursday and New Year's Day, with little or no accumulation expected.",
-  "watch_for": "A potentially stronger storm could arrive around the new year, but the timing and local impact are still uncertain.",
+  "summary": "Sunny today with a high near 38, then mostly clear tonight with a low around 13. Sunday reaches about 41, and Monday through Wednesday run near 43 with plenty of sun. Nights stay cold, down to around 9 Sunday night, and winds are light through Monday. CDOT reports icy spots on US 160 between Pagosa Springs and South Fork. Slight snow shower chances return Thursday, with snow showers likely Friday night and around one inch possible.",
+  "watch_for": "A stronger storm is possible around New Year's weekend, but forecasters say timing, strength and track are still very uncertain.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "No new snow expected, but a sunny, cold Saturday",
-    "confidence": "medium",
-    "summary": "Expect little beyond a stray flurry tonight. The nearby SNOTEL shows a steady depth near 45 inches. Saturday and Sunday reach about 21, with Saturday wind chills as low as -11 and winds of 5 to 10 mph. Tuesday gusts could hit 35 mph. CDOT reports icy spots on the pass road.",
+    "headline": "No new snow this weekend, but sunny and cold",
+    "confidence": "high",
+    "summary": "No new snow expected through Sunday, beyond a stray flurry. The nearby SNOTEL depth is holding at 45 inches. Highs are near 21 today and Sunday, with wind chills as low as -8 Sunday night. Tuesday gusts could reach 35 mph. Better snow chances arrive Friday night, with 3 to 5 inches possible. CDOT reports icy spots on US 160.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -95,42 +95,42 @@
     }
   },
   "on_this_day": {
-    "date": "2026-12-25",
-    "label": "December 25",
-    "text": "Christmas 1936 brought 23 inches of snow downtown, the most on record for the date, with 49 inches on the ground. The coldest Christmas on record here was -34F in 1990.",
+    "date": "2026-12-26",
+    "label": "December 26",
+    "text": "The day after Christmas brought 12 inches of snow downtown in 1966, and a bitter -30F in 1911. The San Juan is running at 112 cfs this morning, above the December 26 daily average in 87 of 91 years on record.",
     "v": 2
   },
   "picks": [
     {
-      "activity": "Hot Springs",
-      "why": "A morning start near 7 and a high near 38 make a warm soak especially inviting.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
-    },
-    {
       "activity": "Skiing / Snowboarding",
-      "why": "Sunny skies at Wolf Creek, with about 45 inches at the nearby SNOTEL, though no fresh snow.",
+      "why": "Sunny at Wolf Creek with a high near 21 and light wind; no fresh snow, but 45 inches at the SNOTEL.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
+      "activity": "Hot Springs",
+      "why": "A cold, clear morning and a sunny afternoon near 38 make a warm soak especially inviting.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
+    },
+    {
       "activity": "Snowshoeing",
-      "why": "Sunshine and light valley winds suit a midday outing, with deeper snow up high.",
+      "why": "Sunshine, light wind and an established mountain snowpack suit a quiet outing up high.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
       "activity": "Photography",
-      "why": "Patchy early fog followed by sunshine could make for lovely winter morning light.",
+      "why": "Clear skies, crisp air and snowy peaks should give good light through the day.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
-      "activity": "Wildlife Viewing",
-      "why": "Sunny skies and light winds make for a quiet winter day of looking around.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
+      "activity": "Cross Country Skiing",
+      "why": "Sunny skies and light wind suit a winter glide, with the mountain snowpack holding steady.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=32"
     }
   ],
   "now": {
-    "time": "2026-12-26T05:55:00+00:00",
-    "temp_f": 27,
-    "dewpoint_f": 12,
+    "time": "2026-12-26T14:55:00+00:00",
+    "temp_f": null,
+    "dewpoint_f": null,
     "text": ""
   }
 }
