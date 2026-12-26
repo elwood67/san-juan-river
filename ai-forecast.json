@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-25T23:12:23Z",
+  "generated": "2026-12-26T06:42:12Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-25T22:46:51+00:00",
-  "afd_issued": "2026-12-25T19:40:00+00:00",
-  "headline": "Dry and sunny weekend ahead, with cold nights in town",
+  "nws_updated": "2026-12-26T06:31:05+00:00",
+  "afd_issued": "2026-12-26T04:46:00+00:00",
+  "headline": "Dry and sunny weekend in town, with cold mornings",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "Every source, from the NWS to all four models, shows zero snow in town through the next 48 hours.",
-    "Town air is very dry: 36F with a dewpoint of 5F at the latest airport reading.",
-    "Nothing is falling upwind. Durango, Cortez and Farmington are all clear with wide temperature and dewpoint gaps.",
-    "Tonight's weak trough lacks moisture, and forecasters keep its light snow over the mountains."
+    "Nothing is falling in town or at Durango, Cortez, Farmington or Telluride, and visibility is 10 miles everywhere.",
+    "The air is dry: the airport reads 27F with a dewpoint of 12F, so any stray flake would likely evaporate.",
+    "The NWS forecast and all four computer models agree on 0 inches for the next 48 hours.",
+    "Tonight's quick system favors the northern mountains; cloud bases over Pagosa remain well above the ground."
   ],
-  "summary": "No snow for town this weekend. Tonight drops to around 7 with patchy fog possible after 5am. Saturday is sunny with a high near 38, then a low around 12. Sunday reaches about 40, with light winds throughout. Monday and Tuesday warm to near 43, still with cold nights. A slight chance of snow showers returns Wednesday evening into Thursday, with little or no accumulation expected. No new snow is expected on town roads, though mountain passes could see slick spots from passing flurries.",
-  "watch_for": "Forecasters are watching a potentially stronger storm around or after the New Year, but timing and local impact are still uncertain.",
+  "summary": "Clouds thin overnight, with patchy fog after 4am and a low around 7. Saturday is sunny with a high near 38, then a low around 13. Sunday is mostly sunny, near 41. Highs reach about 43 Monday through Wednesday, with lows from 9 to 21. Winds stay light through the weekend. CDOT reports icy spots on US 160 toward South Fork. Slight chances of snow showers return Thursday and New Year's Day, with little or no accumulation expected.",
+  "watch_for": "A potentially stronger storm could arrive around the new year, but the timing and local impact are still uncertain.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,19 +52,19 @@
     }
   },
   "wolf_creek": {
-    "headline": "Mostly dry and cold, with a flurry possible tonight",
-    "confidence": "high",
-    "summary": "Expect little or no new snow through Sunday. The nearby SNOTEL shows a settled depth of 46 inches. Saturday is sunny with a high near 22 and wind chills as low as -8. Sunday is mostly sunny, near 20. West to southwest winds stay fairly light on both days, and Monday warms to near 25.",
+    "headline": "No new snow expected, but a sunny, cold Saturday",
+    "confidence": "medium",
+    "summary": "Expect little beyond a stray flurry tonight. The nearby SNOTEL shows a steady depth near 45 inches. Saturday and Sunday reach about 21, with Saturday wind chills as low as -11 and winds of 5 to 10 mph. Tuesday gusts could hit 35 mph. CDOT reports icy spots on the pass road.",
     "snow": {
       "next24": {
         "low": 0.0,
         "best": 0.0,
-        "high": 0.1
+        "high": 0.0
       },
       "next48": {
         "low": 0.0,
         "best": 0.0,
-        "high": 0.1
+        "high": 0.0
       }
     },
     "sources": {
@@ -83,8 +83,8 @@
         "water48": 0.0
       },
       "European": {
-        "snow24": 0.1,
-        "snow48": 0.1,
+        "snow24": 0.0,
+        "snow48": 0.0,
         "water48": 0.0
       },
       "GFS": {
@@ -103,34 +103,34 @@
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "Dry, clear air and a quick evening chill make a warm soak especially inviting.",
+      "why": "A morning start near 7 and a high near 38 make a warm soak especially inviting.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "Wolf Creek has a settled midwinter snowpack nearby, with sunshine and light winds forecast Saturday.",
+      "why": "Sunny skies at Wolf Creek, with about 45 inches at the nearby SNOTEL, though no fresh snow.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
       "activity": "Snowshoeing",
-      "why": "High country snow is well settled, and no new snow is expected in town.",
+      "why": "Sunshine and light valley winds suit a midday outing, with deeper snow up high.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
       "activity": "Photography",
-      "why": "Good visibility this afternoon, with patchy fog possible around daybreak Saturday.",
+      "why": "Patchy early fog followed by sunshine could make for lovely winter morning light.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
-      "activity": "Scenic Drives",
-      "why": "Ten-mile visibility in town and a dry local forecast favor winter mountain views.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=25"
+      "activity": "Wildlife Viewing",
+      "why": "Sunny skies and light winds make for a quiet winter day of looking around.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     }
   ],
   "now": {
-    "time": "2026-12-25T22:35:00+00:00",
-    "temp_f": 36,
-    "dewpoint_f": 5,
+    "time": "2026-12-26T05:55:00+00:00",
+    "temp_f": 27,
+    "dewpoint_f": 12,
     "text": ""
   }
 }
