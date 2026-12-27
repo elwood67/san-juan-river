@@ -311,3 +311,9 @@ a.brand{color:inherit;text-decoration:none}
 .hm-when{font-size:12.5px;color:var(--muted)}
 .hm-more{display:inline-block;margin-top:6px;font-weight:600}
 @media (max-width:600px){.pnav{flex-wrap:wrap;overflow:visible}}
+
+.td-season{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.td-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.td-chip{font-size:13.5px;font-weight:600;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--panel)}
+.td-chip:hover{border-color:var(--fg)}
+.td-chip small{font-weight:500;color:var(--muted)}

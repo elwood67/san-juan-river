@@ -168,7 +168,7 @@ function render() {
     $('vStage').innerHTML = '–<small>ft</small>'; $('vFlow').innerHTML = '–<small>cfs</small>';
     $('vTime').textContent = 'No reading'; $('sTime').textContent = ' '; $('sStage').textContent = ' '; $('sFlow').textContent = ' ';
   }
-  renderMode(); renderErrors(); renderLegend(); renderSpark(); setRiverTarget(); FM.onData(); HOME.river();
+  renderMode(); renderErrors(); renderLegend(); renderSpark(); setRiverTarget(); FM.onData(); HOME.river(); renderSeason();
 }
 
 function renderMode() {
@@ -1093,11 +1093,48 @@ function renderPicks(a) {
   const P = a && Array.isArray(a.picks) ? a.picks : null;
   const age = a && a.generated ? (Date.now() - Date.parse(a.generated)) / 36e5 : Infinity;
   const show = !!(P && P.length && age <= WX.maxAgeH);   // late picks could be for yesterday's weather, so hide them
-  $('today').hidden = !show;
+  todayPicks = show ? P.map(p => p.activity) : [];
+  $('tdPicks').hidden = !show;
+  $('tdH').textContent = show ? "What's good today in Pagosa" : 'In season in Pagosa';
+  renderSeason();
   if (!show) return;
   $('tdUpd').textContent = $('wxUpd').textContent || '';
   $('tdGrid').innerHTML = P.map(p => '<div class="td-pick"><div class="n">' + wxEsc(p.activity) + '</div><div class="w">' + wxEsc(p.why) + '</div>' +
     (/^https:\/\/www\.visitpagosasprings\.com\//.test(p.link || '') ? '<a href="' + wxEsc(p.link) + '" target="_blank" rel="noopener">Find places ↗</a>' : '') + '</div>').join('');
+}
+
+/* "Also in season": every visitor-center activity that usually runs this month (a fixed calendar checked against operators'
+   own schedules, not an AI pick). Floating / Tubing also needs the river under 400 cfs, the visitor center's own tubing guidance. */
+const VP_LINK = 'https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=';
+const ALL_YEAR = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], WINTER = [12, 1, 2, 3], WARM = [5, 6, 7, 8, 9, 10];
+const SEASON = {
+  'Skiing / Snowboarding': [37, [11, 12, 1, 2, 3, 4]], 'Cross Country Skiing': [32, WINTER], 'Snowshoeing': [39, WINTER],
+  'Snowmobiling': [38, WINTER], 'Sledding / Tubing': [35, WINTER], 'Fat Biking': [133, WINTER], 'Ice Fishing': [33, [1, 2]],
+  'Hiking': [18, WARM], 'Golf': [17, WARM], 'Camping & Backpacking': [11, WARM], 'Horseback Riding': [19, WARM],
+  'Rock Climbing': [124, WARM], 'Boating': [10, WARM], 'Biking': [9, [4, 5, 6, 7, 8, 9, 10]], 'Disc Golf': [12, [4, 5, 6, 7, 8, 9, 10]],
+  'Skateboarding': [140, [4, 5, 6, 7, 8, 9, 10]], 'ATVs & Jeeps': [8, [6, 7, 8, 9, 10]], 'Rafting & Kayaking': [28, [5, 6, 7]],
+  'Floating / Tubing': [16, [6, 7, 8, 9], 'flow400'], 'Paddle Boarding': [27, [6, 7, 8, 9]], 'Fall Foliage': [13, [9, 10]],
+  'Hot Springs': [21, ALL_YEAR], 'Hot Air Balloons': [20, ALL_YEAR], 'Historic Trains': [102, ALL_YEAR], 'Dog Sled Tours': [132, ALL_YEAR],
+  'Sleigh & Wagon Rides': [36, ALL_YEAR], 'Fishing': [15, ALL_YEAR], 'Galleries': [58, ALL_YEAR], 'Art Experiences': [126, ALL_YEAR],
+  'Cultural Experiences': [101, ALL_YEAR], 'Theatre': [99, ALL_YEAR], 'Escape Room': [141, ALL_YEAR], 'Photography': [106, ALL_YEAR],
+  'Scenic Drives': [25, ALL_YEAR], 'Wildlife Viewing': [29, ALL_YEAR], 'City Parks': [134, ALL_YEAR], 'Running': [24, ALL_YEAR],
+  'Outfitters & Guides': [139, ALL_YEAR], 'Yurt': [30, ALL_YEAR],
+};
+let todayPicks = [];
+function inSeason(month, flow) {
+  return Object.entries(SEASON).filter(([n, [id, months, rule]]) =>
+    months.includes(month) && !(rule === 'flow400' && !(flow != null && flow < 400)));
+}
+function renderSeason() {
+  if (!onPage('today')) return;
+  const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: DEN, month: 'numeric' }).format(Date.now()));
+  const flow = snap && snap.usgs && snap.usgs.last ? snap.usgs.last.flow : null;
+  const list = inSeason(month, flow).filter(([n]) => !todayPicks.includes(n))
+    .sort((a, b) => (a[1][1].length === 12) - (b[1][1].length === 12) || a[0].localeCompare(b[0]));   // seasonal ones first, then all-year
+  $('tdSeason').hidden = !list.length;
+  $('tdChips').innerHTML = list.map(([n, [id, months, rule]]) => '<a class="td-chip" href="' + VP_LINK + id + '" target="_blank" rel="noopener">' + wxEsc(n) +
+    (rule === 'flow400' ? ' <small>(river ' + cfs(flow) + ' cfs)</small>' : '') + '</a>').join('');
+  $('today').hidden = !list.length && $('tdPicks').hidden;
 }
 
 function renderOtd(a) {
