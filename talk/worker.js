@@ -212,6 +212,11 @@ async function adminAction(req, env, action) {
     return json({ ok: true });
   }
   if (action === 'delete') {
+    const row = await env.DB.prepare('SELECT role, status FROM comments WHERE id=?').bind(id).first();
+    if (row && row.role === 'claude' && row.status === 'pending') {   // keep a declined draft as a marker so Claude doesn't redraft that question
+      await env.DB.prepare(`UPDATE comments SET status='declined' WHERE id=?`).bind(id).run();
+      return json({ ok: true });
+    }
     await env.DB.batch([
       env.DB.prepare('DELETE FROM comments WHERE parent_id=?').bind(id),
       env.DB.prepare('DELETE FROM comments WHERE id=?').bind(id),
@@ -263,6 +268,7 @@ async function botDraft(req, env) {
   await env.DB.prepare(
     `INSERT INTO comments (board, parent_id, name, body, role, status, created_at) VALUES ('ask',?, 'Claude', ?, 'claude','pending',?)`
   ).bind(q.id, text, Date.now()).run();
+  await notify(env, `Claude drafted an answer on **Ask a Local**:\n> ${text.replace(/\n/g, '\n> ').slice(0, 600)}\nApprove, edit or delete: ${new URL('/admin', req.url)}`);
   return json({ ok: true });
 }
 

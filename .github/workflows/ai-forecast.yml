@@ -29,7 +29,7 @@ concurrency:
 jobs:
   forecast:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +37,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           AI_MODEL: ${{ vars.AI_MODEL }}
+          TALK_BOT_TOKEN: ${{ secrets.TALK_BOT_TOKEN }}   # same value as the Worker's BOT_TOKEN; lets Claude draft Ask-a-local answers
           RUN_BY: ${{ github.event_name == 'schedule' && 'schedule' || inputs.who || 'manual' }}
         run: python3 scripts/ai_forecast.py
 

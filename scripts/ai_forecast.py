@@ -419,7 +419,11 @@ DATA:
 
 
 def ask_claude(source):
-    body = json.dumps({'model': MODEL, 'max_tokens': MAX_TOKENS, 'messages': [{'role': 'user', 'content': PROMPT + source}]}).encode()
+    return ask_claude_raw(PROMPT + source)
+
+
+def ask_claude_raw(prompt):
+    body = json.dumps({'model': MODEL, 'max_tokens': MAX_TOKENS, 'messages': [{'role': 'user', 'content': prompt}]}).encode()
     req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=body, headers={
         'x-api-key': os.environ['ANTHROPIC_API_KEY'], 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
     with urllib.request.urlopen(req, timeout=180) as r:
@@ -640,6 +644,13 @@ def main():
 
     print(f"Saved. Tokens in/out: {usage.get('input_tokens')}/{usage.get('output_tokens')}")
     print(json.dumps(out, indent=2))
+
+    # Draft answers for Pagosa Talk's "Ask a local" (an admin approves each one). Never affects the forecast.
+    try:
+        import talk_answers
+        print(talk_answers.answer_questions(source, out, ask_claude_raw))
+    except Exception as e:
+        print(f'answers: failed ({e}); the forecast above is saved and unaffected')
     return 0
 
 
