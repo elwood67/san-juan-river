@@ -317,3 +317,5 @@ a.brand{color:inherit;text-decoration:none}
 .td-chip{font-size:13.5px;font-weight:600;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--panel)}
 .td-chip:hover{border-color:var(--fg)}
 .td-chip small{font-weight:500;color:var(--muted)}
+.td-chip.td-feat{border-color:var(--act,var(--accent));border-width:1.5px}
+.td-chip.td-feat small{font:600 10.5px var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--act,var(--accent))}

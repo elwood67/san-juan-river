@@ -1120,6 +1120,10 @@ const SEASON = {
   'Scenic Drives': [25, ALL_YEAR], 'Wildlife Viewing': [29, ALL_YEAR], 'City Parks': [134, ALL_YEAR], 'Running': [24, ALL_YEAR],
   'Outfitters & Guides': [139, ALL_YEAR], 'Yurt': [30, ALL_YEAR],
 };
+// Featured local businesses: shown first in the row with a "Featured" tag. Added by Dave; never chosen by Claude.
+const FEATURED = [
+  { name: 'Riff Raff Brewing', url: 'https://www.riffraffbrewing.com/' },
+];
 let todayPicks = [];
 function inSeason(month, flow) {
   return Object.entries(SEASON).filter(([n, [id, months, rule]]) =>
@@ -1131,10 +1135,11 @@ function renderSeason() {
   const flow = snap && snap.usgs && snap.usgs.last ? snap.usgs.last.flow : null;
   const list = inSeason(month, flow).filter(([n]) => !todayPicks.includes(n))
     .sort((a, b) => (a[1][1].length === 12) - (b[1][1].length === 12) || a[0].localeCompare(b[0]));   // seasonal ones first, then all-year
-  $('tdSeason').hidden = !list.length;
-  $('tdChips').innerHTML = list.map(([n, [id, months, rule]]) => '<a class="td-chip" href="' + VP_LINK + id + '" target="_blank" rel="noopener">' + wxEsc(n) +
+  $('tdSeason').hidden = !list.length && !FEATURED.length;
+  $('tdChips').innerHTML = FEATURED.filter(f => /^https:\/\//.test(f.url)).map(f => '<a class="td-chip td-feat" href="' + wxEsc(f.url) + '" target="_blank" rel="noopener">' +
+    wxEsc(f.name) + ' <small>Featured</small></a>').join('') + list.map(([n, [id, months, rule]]) => '<a class="td-chip" href="' + VP_LINK + id + '" target="_blank" rel="noopener">' + wxEsc(n) +
     (rule === 'flow400' ? ' <small>(river ' + cfs(flow) + ' cfs)</small>' : '') + '</a>').join('');
-  $('today').hidden = !list.length && $('tdPicks').hidden;
+  $('today').hidden = !list.length && !FEATURED.length && $('tdPicks').hidden;
 }
 
 function renderOtd(a) {
