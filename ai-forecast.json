@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-27T11:41:53Z",
+  "generated": "2026-12-27T18:43:58Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-27T06:31:28+00:00",
-  "afd_issued": "2026-12-27T11:29:00+00:00",
-  "headline": "Dry and quiet, cold mornings, sunny mild afternoons through midweek",
+  "nws_updated": "2026-12-27T17:06:38+00:00",
+  "afd_issued": "2026-12-27T17:35:00+00:00",
+  "headline": "Dry and mild through midweek, with snow possible next weekend",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,13 +18,13 @@
   },
   "confidence": "high",
   "why": [
-    "Nothing is falling in town, Durango, Cortez, Farmington or Telluride, and visibility is 10 miles at every station.",
-    "The NWS forecast and all four computer models show zero snow for the next 48 hours.",
-    "Today's passing wave is short on moisture, and its light snow stays in Colorado's northern mountains.",
-    "One airport report hinted at thunder nearby, but skies were clear and pressure high, so it looks like a sensor glitch."
+    "Skies are clear in Pagosa and at every upwind station: Durango, Cortez, Farmington and Telluride.",
+    "The air is very dry, with a temperature of 36F and a dewpoint of 9F in town.",
+    "The NWS forecast and all four models agree on 0.0 inches through the next 48 hours.",
+    "Today's passing wave brings light snow only to the northern mountains, then a ridge builds Monday."
   ],
-  "summary": "No snow today or Monday. Expect a high near 41 today under some clouds, then a low around 7 tonight. Monday is sunny with a high near 44. Tuesday and Wednesday reach about 42, with lows around 13 Tuesday night and 18 Wednesday night. Winds stay light through Monday. Thursday warms to near 47. No new snow is expected on town roads through Thursday. Snow showers become likely Friday night into Saturday.",
-  "watch_for": "A warm, wet storm may arrive Friday night into Saturday, and the rain/snow line and storm track are still uncertain.",
+  "summary": "No snow in town through at least Tuesday. Expect a high near 41 today, then a cold night with a low around 8. Monday reaches about 43, Tuesday 41 and Wednesday 42, with light winds and cold nights. Thursday warms to near 46 and New Year's Day to near 49. Rain and snow showers arrive Friday night, turning to snow showers Saturday. The NWS has 3 to 5 inches possible in town Saturday, but the rain/snow line is still uncertain.",
+  "watch_for": "A warm, wet storm from Friday night through Saturday night could bring rain, snow or both to town, and confidence in the details is low.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "No new snow for now, with cold mornings and some sun",
+    "headline": "No new snow for now; next weekend looks more promising",
     "confidence": "high",
-    "summary": "No new snow through Monday, and the summit depth is holding at 45 inches. Highs are near 20 today and 24 Monday, with wind chills as low as -9 tonight. Tuesday brings gusts as high as 35 mph. The next real chance of snow is Friday night into Saturday.",
+    "summary": "Snow depth is holding at 45 inches at the summit SNOTEL, with nothing new through Tuesday. Highs run near 21 today and 26 Monday, with wind chills as low as -6 tonight. Tuesday gusts could reach 40 mph. Snow returns Friday night into Saturday. CDOT reports rocks on the road near South Fork, slower speeds advised.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -102,35 +102,35 @@
   },
   "picks": [
     {
-      "activity": "Skiing / Snowboarding",
-      "why": "Wolf Creek's summit station shows 45 inches on the ground, with some sun and a high near 20.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
-    },
-    {
       "activity": "Hot Springs",
-      "why": "A frosty morning and a high near 41 make a warm soak especially appealing.",
+      "why": "Cool, dry air and light winds suit a soak, with temperatures dropping quickly after sunset.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
+      "activity": "Skiing / Snowboarding",
+      "why": "Wolf Creek's summit station shows 45 inches on the ground, with a high near 21 and no new snow.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
+    },
+    {
       "activity": "Snowshoeing",
-      "why": "There's a deep snowpack up high, no new snow falling, and partly sunny skies.",
+      "why": "There is plenty of snow up high, and today is dry with modest mountain winds.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
       "activity": "Photography",
-      "why": "Cold morning air, good visibility and some sun should make for crisp mountain views.",
+      "why": "Clear late-morning skies and ten-mile visibility, with some clouds expected this afternoon.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
       "activity": "Wildlife Viewing",
-      "why": "Light winds, dry weather and good visibility suit a quiet winter outing with binoculars.",
+      "why": "Light winds, dry weather and good visibility make for a pleasant day of looking around.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     }
   ],
   "now": {
-    "time": "2026-12-27T11:15:00+00:00",
-    "temp_f": 10,
-    "dewpoint_f": 5,
-    "text": ""
+    "time": "2026-12-27T18:15:00+00:00",
+    "temp_f": 36,
+    "dewpoint_f": 9,
+    "text": "Clear"
   }
 }
