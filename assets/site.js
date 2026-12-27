@@ -538,15 +538,28 @@ const FM = (() => {
     } catch (e) { return false; }
   }
   let light = false;
+  async function layers(lj, lite) {   // decode one version of the map (full or the lighter 6 m one) and check its size
+    const alt = lj.meta.alt;
+    const want = lite ? { res: alt.res, w: alt.w, h: alt.h, water: alt.water, shade: alt.shade } : { res: lj.meta.res, w: lj.meta.w, h: lj.meta.h, water: 'map/water.png', shade: 'map/shade.jpg' };
+    const [wa, sh] = await Promise.all([decodeGray(want.water), decodeGray(want.shade)]);
+    if (wa.w !== want.w || wa.h !== want.h || sh.w !== wa.w || sh.h !== wa.h)
+      throw new Error('map layers have mismatched sizes: got ' + wa.w + '×' + wa.h + ' and ' + sh.w + '×' + sh.h + ', expected ' + want.w + '×' + want.h);
+    return { want, wa, sh };
+  }
   async function load() {
     try {
       const lj = await fetch('map/layers.json').then(r => { if (!r.ok) throw new Error('layers HTTP ' + r.status); return r.json(); });
       const alt = lj.meta.alt;
       light = !!alt && !canHold(lj.meta.w, lj.meta.h);
-      const want = light ? { res: alt.res, w: alt.w, h: alt.h, water: alt.water, shade: alt.shade } : { res: lj.meta.res, w: lj.meta.w, h: lj.meta.h, water: 'map/water.png', shade: 'map/shade.jpg' };
-      const [wa, sh] = await Promise.all([decodeGray(want.water), decodeGray(want.shade)]);
+      let got;
+      try { got = await layers(lj, light); }
+      catch (e) {
+        // Some phones say they can hold the full map, then shrink the big image while decoding it. Fall back to the lighter map.
+        if (light || !alt) throw e;
+        light = true; got = await layers(lj, true);
+      }
+      const { want, wa, sh } = got;
       L = lj; S = L.meta.stages; res = want.res; Wd = wa.w; Ht = wa.h;
-      if (Wd !== want.w || Ht !== want.h || sh.w !== Wd || sh.h !== Ht) throw new Error('map layers have mismatched sizes');
       fidx = wa.g; shade = sh.g;
       // counting sort of wet cells by first-wet index
       const cnt = new Uint32Array(S.length + 1);
