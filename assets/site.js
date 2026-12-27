@@ -1142,6 +1142,16 @@ function renderSeason() {
   $('today').hidden = !list.length && !FEATURED.length && $('tdPicks').hidden;
 }
 
+/* Click counts for the Today card's outgoing links, as GoatCounter events (no cookies, nothing personal), e.g.
+   "click/featured/riff-raff-brewing", "click/season/snowmobiling", "click/pick/hot-springs". */
+const slug = t => String(t).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+if (onPage('today')) $('today').addEventListener('click', e => {
+  const a = e.target.closest('a[href^="http"]'); if (!a) return;
+  const kind = a.classList.contains('td-feat') ? 'featured' : a.classList.contains('td-chip') ? 'season' : a.closest('.td-pick') ? 'pick' : 'other';
+  const name = kind === 'pick' ? a.closest('.td-pick').querySelector('.n').textContent : a.childNodes[0].textContent;
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click/' + kind + '/' + slug(name), title: name.trim(), event: true }); } catch (err) { /* counting never blocks the link */ }
+});
+
 function renderOtd(a) {
   const o = a && a.on_this_day, today = new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(Date.now());
   const show = !!(o && o.text && o.date === today);   // only on the day it was written for
