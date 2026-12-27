@@ -20,6 +20,13 @@ ALWAYS_OK_NUMBERS = {'511', '160', '84', '1'}   # CDOT's 511 line, US 160, US 84
 NUM = re.compile(r'(?<![\w.])-?\d+(?:\.\d+)?')
 URL = re.compile(r'https?://[^\s)\]]+|www\.[^\s)\]]+', re.I)
 
+# Facts checked by hand. Add to this list whenever a draft gets something basic wrong.
+KNOWN_FACTS = [
+    'Wolf Creek Ski Area is at the top of Wolf Creek Pass on US 160, about a mile EAST of the Continental Divide, so from '
+    'Pagosa Springs you drive over the summit to reach it. It is 23 miles from Pagosa Springs and 18 miles from South Fork.',
+    'US 160 is the road from Pagosa Springs over Wolf Creek Pass to South Fork.',
+]
+
 PROMPT = """You are Claude, the AI that writes forecasts for the "Pagosa River, Weather & Snow" website about Pagosa Springs,
 Colorado. Visitors have asked questions on the site's "Ask a local" board. Write a short draft answer to each one. An admin
 reads every draft and may edit or delete it before anything is posted, and approved answers show with an "AI" badge.
@@ -41,6 +48,10 @@ Rules:
 
 Reply with JSON only, no other text:
 {"answers": [{"id": <question id>, "answer": "<draft>"} or {"id": <question id>, "skip": "<reason>"}, ...]}
+
+KNOWN FACTS (checked; use these over your own memory):
+""" + "\n".join("- " + f for f in KNOWN_FACTS) + """
+If you're not sure of a location or route detail and it isn't in the live data or these facts, leave it out.
 
 QUESTIONS:
 """
@@ -106,7 +117,7 @@ def answer_questions(source, published, ask_claude_raw):
             print(f'answers: skipped question {q["id"]}: {a["skip"]}')
             continue
         text = (a.get('answer') or '').strip()
-        ok, why = check_answer(text, source + ' ' + json.dumps(pub) + ' ' + q['body'])
+        ok, why = check_answer(text, source + ' ' + json.dumps(pub) + ' ' + q['body'] + ' ' + ' '.join(KNOWN_FACTS))
         if not ok:
             dropped += 1
             print(f'answers: dropped draft for question {q["id"]} ({"; ".join(why)}): {text}')
