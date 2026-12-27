@@ -211,6 +211,13 @@ async function adminAction(req, env, action) {
     ).bind(...(text === null ? [Date.now(), id] : [Date.now(), text, id])).run();
     return json({ ok: true });
   }
+  if (action === 'edit') {   // fix the text of a post that's already live
+    const text = clean(d.body, MAX_BODY * 2);
+    if (text.length < 2) return json({ error: 'Text is empty.' }, 400);
+    const r = await env.DB.prepare(`UPDATE comments SET body=? WHERE id=? AND status='approved'`).bind(text, id).run();
+    if (!r.meta || !r.meta.changes) return json({ error: 'Not found.' }, 404);
+    return json({ ok: true });
+  }
   if (action === 'delete') {
     const row = await env.DB.prepare('SELECT role, status FROM comments WHERE id=?').bind(id).first();
     if (row && row.role === 'claude' && row.status === 'pending') {   // keep a declined draft as a marker so Claude doesn't redraft that question
@@ -491,10 +498,12 @@ function card(c,pending){const d=document.createElement('div');d.className='card
  d.innerHTML='<div class="meta">'+tag(c,pending)+'<b>'+esc(c.name)+'</b> · '+esc(BOARDS[c.board]||c.board)+' · '+when(c.created_at)+(c.parent_id?' · reply to '+esc(c.parent_name||'#'+c.parent_id):'')+'</div>'+
  (pending&&c.parent_body?'<div class="ctx">'+esc(c.parent_body)+'</div>':'')+
  (pending?'<textarea>'+esc(c.body)+'</textarea>':'<div class="txt">'+esc(c.body)+'</div>')+
- '<div>'+(pending?'<button class="ap" data-a="approve">Approve'+(c.role==='claude'?' (edits included)':'')+'</button>':'<button class="plain" data-a="reply">Reply as Dave</button>')+'<button class="del" data-a="delete">Delete</button></div>';
+ '<div>'+(pending?'<button class="ap" data-a="approve">Approve'+(c.role==='claude'?' (edits included)':'')+'</button>':'<button class="plain" data-a="edit">Edit</button><button class="plain" data-a="reply">Reply as Dave</button>')+'<button class="del" data-a="delete">Delete</button></div>';
  d.addEventListener('click',async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
   try{if(a==='approve'){const ta=d.querySelector('textarea');await api('approve',{id:c.id,body:ta.value!==c.body?ta.value:undefined});}
    else if(a==='delete'){if(!confirm('Delete this post'+(c.parent_id?'':' and its replies')+'? This cannot be undone.'))return;await api('delete',{id:c.id});}
+   else if(a==='edit'){const t=d.querySelector('.txt');if(!d.querySelector('textarea.ed')){const ta=document.createElement('textarea');ta.className='ed';ta.value=c.body;t.replaceWith(ta);e.target.textContent='Save';ta.focus();return;}
+    await api('edit',{id:c.id,body:d.querySelector('textarea.ed').value});}
    else if(a==='reply'){const t=prompt('Reply as Dave to '+c.name+':');if(!t)return;await api('post',{parent_id:c.id,body:t});}
    load('Done.');}catch(err){$('msg').textContent=err.message;}});
  return d;}

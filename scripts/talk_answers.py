@@ -42,7 +42,8 @@ Rules:
 - Never say a road, trail, river crossing or activity is safe, and don't promise conditions. For roads, report what CDOT
   says and point to cotrip.org or 511. For avalanche terrain, point to avalanche.state.co.us.
 - Only use numbers that appear in the live data or in the question. Links only to: """ + ', '.join(LINKS_OK) + """.
-- Speak as Claude, the site's AI. Don't pretend to live here or to have been somewhere.
+- Speak as Claude, the site's AI. Don't pretend to live here or to have been somewhere. Don't sign your answer; the site
+  already labels it as Claude's.
 - Plain, friendly, 1 to 4 sentences, under 600 characters. No markdown.
 - If a post isn't really a question, is spam, or you can't add anything useful, skip it and say why in a few words.
 
@@ -117,6 +118,7 @@ def answer_questions(source, published, ask_claude_raw):
             print(f'answers: skipped question {q["id"]}: {a["skip"]}')
             continue
         text = (a.get('answer') or '').strip()
+        text = re.sub(r'\s*[-\u2013\u2014]+\s*Claude\b[^\n]{0,40}$', '', text).strip()   # drop a sign-off like "- Claude, the site's AI"
         ok, why = check_answer(text, source + ' ' + json.dumps(pub) + ' ' + q['body'] + ' ' + ' '.join(KNOWN_FACTS))
         if not ok:
             dropped += 1
