@@ -145,6 +145,7 @@ function render() {
     qLines.push(...flowNormalLines(L.t, L.flow));
     $('sFlow').innerHTML = qLines.length ? qLines.join('<br>') : '&nbsp;';
     const c = n ? category(L.stage, cats) : null;
+    SKY.river(c, L.flow);
     { // safety strip: quiet normally; red and open when the river is at action stage or forecast to reach it
       const pk0 = n && n.forecast && n.forecast.peak, fc0 = pk0 && pk0.t > Date.now() ? category(pk0.stage, cats) : null;
       const alert = !!(c || fc0), sf = $('safety');
@@ -165,6 +166,7 @@ function render() {
       } else { chip.textContent = CAT_NAME[c] + ' now' + fNote; chip.style.color = 'var(' + CAT_COLOR[fcat && ['action','minor','moderate','major'].indexOf(fcat) > ['action','minor','moderate','major'].indexOf(c) ? fcat : c] + ')'; }
     }
   } else {
+    SKY.river(null, null);
     $('vStage').innerHTML = '–<small>ft</small>'; $('vFlow').innerHTML = '–<small>cfs</small>';
     $('vTime').textContent = 'No reading'; $('sTime').textContent = ' '; $('sStage').textContent = ' '; $('sFlow').textContent = ' ';
   }
@@ -1794,7 +1796,7 @@ window.SKYLINE = {"az0":280,"step":1,"far":[2.555,2.521,2.417,2.383,2.383,2.486,
 const SKY = (() => {
   const D = window.SKYLINE;   // {az0, step, far:[deg], near:[deg], h:[m]} filled in below
   const host = document.querySelector('header');
-  if (!D || !host) return { draw() {} };
+  if (!D || !host) return { draw() {}, river() {} };
   const svgNS = 'http://www.w3.org/2000/svg';
   const W = 1000, Hh = 200;
   const MOODS = {
@@ -1885,7 +1887,124 @@ const SKY = (() => {
     })(t0);
   }
   (function nextMeteor() { setTimeout(() => { meteor(); nextMeteor(); }, 18000 + Math.random() * 40000); })();
-  let svg = null;
+  // ---- live weather: latest report from the Pagosa Springs airport station (Stevens Field, KPSO), read from the raw METAR
+  // because the summary fields are sometimes blank. Older than 2 hours = no weather effects, rather than old weather shown as now.
+  let obs = null;
+  function parseMetar(raw) {
+    const body = String(raw || '').split(' RMK')[0].split(/\s+/);
+    let cover = 'CLR', rank = 0, wx = [], tC = null;
+    const RANK = { SKC: 0, CLR: 0, NCD: 0, NSC: 0, FEW: 1, SCT: 2, BKN: 3, OVC: 4, VV: 4 };
+    for (const tok of body.slice(2)) {
+      const cm = /^(SKC|CLR|NCD|NSC|FEW|SCT|BKN|OVC|VV)\d*/.exec(tok);
+      if (cm) { if (RANK[cm[1]] >= rank) { rank = RANK[cm[1]]; cover = cm[1]; } continue; }
+      const tm = /^(M?\d{2})\/(M?\d{2})?$/.exec(tok);
+      if (tm) { tC = Number(tm[1].replace('M', '-')); continue; }
+      const wm = /^([+-]|VC)?(MI|PR|BC|DR|BL|SH|TS|FZ)?((?:DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|HZ)+)?$/.exec(tok);
+      if (wm && (wm[2] || wm[3]) && wm[1] !== 'VC') {
+        const ph = wm[3] || '', int = wm[1] === '+' ? 3 : wm[1] === '-' ? 1 : 2;
+        if (/SN|SG|PL|IC|GS/.test(ph) || (wm[2] === 'BL' && /SN/.test(ph))) wx.push({ type: 'snow', int });
+        if (/RA|DZ|GR|UP/.test(ph)) wx.push({ type: wm[2] === 'FZ' ? 'frz' : /DZ/.test(ph) && !/RA/.test(ph) ? 'drizzle' : 'rain', int });
+        if (/FG|BR/.test(ph)) wx.push({ type: /FG/.test(ph) ? 'fog' : 'mist', int });
+        if (wm[2] === 'TS') wx.push({ type: 'ts', int });
+      }
+    }
+    return { cover, rank, wx, tC };
+  }
+  function describe(o) {
+    const has = k => o.wx.find(w => w.type === k), lvl = w => w.int === 1 ? 'Light ' : w.int === 3 ? 'Heavy ' : '';
+    if (has('ts')) return 'Thunderstorm';
+    if (has('frz')) return lvl(has('frz')) + 'freezing rain';
+    if (has('snow')) return (lvl(has('snow')) + 'snow').replace(/^s/, 'S');
+    if (has('rain')) return (lvl(has('rain')) + 'rain').replace(/^r/, 'R');
+    if (has('drizzle')) return 'Drizzle';
+    if (has('fog')) return 'Fog';
+    if (has('mist')) return 'Mist';
+    return ['Clear', 'Mostly clear', 'Partly cloudy', 'Mostly cloudy', 'Overcast'][o.rank];
+  }
+  async function loadObs() {
+    try {
+      const r = await fetch('https://api.weather.gov/stations/KPSO/observations?limit=4', { headers: { accept: 'application/geo+json' } });
+      if (!r.ok) throw new Error(r.status);
+      const f = ((await r.json()).features || []).map(x => x.properties).find(p => p && p.rawMessage);
+      const at = f ? Date.parse(f.timestamp) : 0;
+      obs = f && Date.now() - at < 2 * 36e5 ? Object.assign(parseMetar(f.rawMessage), { at }) : null;
+    } catch (e) { obs = null; }
+    draw();
+  }
+
+  // ---- the moon: real phase and position (low-precision formulas, good to about a degree). The banner faces north but the moon
+  // crosses the southern sky, so it is placed as if the banner were the whole sky: east on the right, west on the left, higher = higher.
+  function moon(t) {
+    const r = Math.PI / 180, d = t / 864e5 + 2440587.5 - 2451545.0;
+    const L = 218.316 + 13.176396 * d, Mm = (134.963 + 13.064993 * d) * r, F = (93.272 + 13.229350 * d) * r;
+    const lon = (L + 6.289 * Math.sin(Mm)) * r, lat = 5.128 * Math.sin(F) * r, e = 23.439 * r;
+    const ra = Math.atan2(Math.sin(lon) * Math.cos(e) - Math.tan(lat) * Math.sin(e), Math.cos(lon));
+    const dec = Math.asin(Math.sin(lat) * Math.cos(e) + Math.cos(lat) * Math.sin(e) * Math.sin(lon));
+    const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24, la = 37.2694 * r;
+    const ha = (gmst * 15 - 107.0098) * r - ra;
+    const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
+    const az = Math.atan2(-Math.cos(dec) * Math.sin(ha), Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(ha));
+    const g = (357.529 + 0.98560028 * d) * r, sunLon = 280.459 + 0.98564736 * d + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g);
+    const elong = (((L + 6.289 * Math.sin(Mm)) - sunLon) % 360 + 360) % 360;
+    return { alt: alt / r, az: ((az / r) + 360) % 360, lit: (1 - Math.cos(elong * r)) / 2, waxing: elong < 180 };
+  }
+  function moonSvg(m, M, isDay) {
+    if (m.alt < 1) return '';
+    const cx = 500 + 470 * Math.sin(m.az * Math.PI / 180), cy = 118 - Math.min(m.alt, 70) / 70 * 96, R = 9;
+    const k = m.lit, rx = Math.abs(1 - 2 * k) * R, right = m.waxing;   // lit limb on the right while waxing
+    const limb = 'M' + cx + ' ' + (cy - R) + ' A' + R + ' ' + R + ' 0 0 ' + (right ? 1 : 0) + ' ' + cx + ' ' + (cy + R);
+    const term = ' A' + rx.toFixed(2) + ' ' + R + ' 0 0 ' + ((k > 0.5) === right ? 1 : 0) + ' ' + cx + ' ' + (cy - R) + ' Z';
+    return '<g class="moon" opacity="' + (isDay ? 0.75 : 1) + '"><circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + R + '" fill="' + M.sky[0] + '" opacity=".35"/>' +
+      (k > 0.02 ? '<path d="' + limb + term + '" fill="#f3efe0"/>' : '') + '</g>';
+  }
+  function moonName(m) {
+    const k = m.lit;
+    if (k < 0.03) return 'New moon'; if (k > 0.97) return 'Full moon';
+    if (Math.abs(k - 0.5) < 0.06) return m.waxing ? 'First-quarter moon' : 'Last-quarter moon';
+    return (m.waxing ? 'Waxing ' : 'Waning ') + (k < 0.5 ? 'crescent' : 'gibbous') + ' moon';
+  }
+
+  // ---- the river along the bottom, colored by flood status, flowing faster when it runs higher
+  let riv = { cat: null, flow: null };
+  function riverSvg(M) {
+    const col = riv.cat ? 'var(' + CAT_COLOR[riv.cat] + ')' : (M.stars ? '#2f6f93' : '#3f93bd');
+    let top = '';
+    for (let x = 0; x <= W; x += 20) top += (x ? ' L' : 'M') + x + ' ' + (Hh - 7 + Math.sin(x / 47) * 1.6).toFixed(1);
+    const dur = riv.flow ? Math.max(3, Math.min(16, 18 - 3 * Math.log10(riv.flow))) : 12;
+    return '<path d="' + top + ' L' + W + ' ' + Hh + ' L0 ' + Hh + ' Z" style="fill:' + col + '"/>' +
+      '<path class="flow" d="' + top.replace(/ (\d+(\.\d+)?)(?= L|$)/g, (m0, y) => ' ' + (Number(y) + 2.6).toFixed(1)) + '" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1" stroke-dasharray="14 26" style="animation-duration:' + dur.toFixed(1) + 's"/>';
+  }
+
+  // ---- clouds, snow, rain, fog
+  function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+  function cloudsSvg(o, m) {
+    if (!o || o.rank === 0) return '';
+    const rnd = seeded(11), CC = { day: '#ffffff', glow: '#f2c2b6', twilight: '#5d6f9b', night: '#28354f' }[m], n = [0, 2, 4, 7, 9][o.rank];
+    let out = o.rank >= 4 ? '<rect width="' + W + '" height="' + Hh + '" fill="' + (m === 'day' ? '#8f9aa6' : m === 'night' ? '#161f33' : '#4a5677') + '" opacity="' + (m === 'day' || m === 'night' ? 0.55 : 0.72) + '"/>' : '';
+    for (let i = 0; i < n; i++) {
+      const x = rnd() * W, y = 62 + rnd() * 38, w = 60 + rnd() * (o.rank >= 3 ? 140 : 80);   // over the mountains, below the title
+      out += '<g class="cloud" opacity="' + (0.55 + rnd() * 0.35).toFixed(2) + '" style="animation-duration:' + (90 + rnd() * 90).toFixed(0) + 's;animation-delay:-' + (rnd() * 90).toFixed(0) + 's">' +
+        [0, 0.3, 0.6].map((f, j) => '<ellipse cx="' + (x + f * w).toFixed(0) + '" cy="' + (y - (j === 1 ? 6 : 0)).toFixed(0) + '" rx="' + (w * (j === 1 ? 0.3 : 0.24)).toFixed(0) + '" ry="' + (w * 0.09 + 5).toFixed(0) + '" fill="' + CC + '"/>').join('') + '</g>';
+    }
+    return out;
+  }
+  function precipSvg(o, m) {
+    if (!o) return '';
+    let out = '';
+    const rnd = seeded(29), snow = o.wx.find(w => w.type === 'snow'), rain = o.wx.find(w => /rain|drizzle|frz/.test(w.type)), fog = o.wx.find(w => /fog|mist/.test(w.type));
+    if (snow) for (let i = 0, n = [0, 45, 90, 150][snow.int]; i < n; i++)
+      out += '<circle class="flake" cx="' + (rnd() * W).toFixed(0) + '" cy="' + (still ? (rnd() * Hh).toFixed(0) : '-6') + '" r="' + (0.9 + rnd() * 1.4).toFixed(1) + '" fill="#fff" opacity="' + (0.6 + rnd() * 0.4).toFixed(2) +
+        '" style="animation-duration:' + (5 + rnd() * 5).toFixed(1) + 's;animation-delay:-' + (rnd() * 10).toFixed(1) + 's"/>';
+    if (rain) for (let i = 0, n = [0, 40, 80, 140][rain.int]; i < n; i++) {
+      const x = rnd() * W;
+      out += '<line class="drop" x1="' + x.toFixed(0) + '" y1="-14" x2="' + (x - 3).toFixed(0) + '" y2="-2" stroke="' + (m === 'day' ? '#5f7f9f' : '#a9c0dd') + '" stroke-width="1" opacity=".7" style="animation-duration:' +
+        (0.6 + rnd() * 0.5).toFixed(2) + 's;animation-delay:-' + rnd().toFixed(2) + 's"/>';
+    }
+    if (fog) out += '<rect x="0" y="' + (Hh - 70) + '" width="' + W + '" height="70" fill="' + (m === 'day' ? '#e8edf1' : '#55617a') + '" opacity="' + (fog.type === 'fog' ? 0.55 : 0.3) + '"/>';
+    return out;
+  }
+
+  let svg = null, nowEl = null;
   function draw(t) {
     t = t || Date.now();
     const m = mood(t), M = MOODS[m];
@@ -1897,18 +2016,26 @@ const SKY = (() => {
       svg.setAttribute("preserveAspectRatio", "xMidYMax slice"); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
       host.prepend(svg); host.classList.add('hero');
     }
+    const veil = obs ? [1, 1, 0.7, 0.3, 0][obs.rank] : 1, mo = moon(t);
     svg.innerHTML = '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">' +
       M.sky.map((c, i) => '<stop offset="' + (i / (M.sky.length - 1)) + '" stop-color="' + c + '"/>').join('') + '</linearGradient></defs>' +
-      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars ? stars(M.stars, t) : '') +
+      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars && veil ? stars(M.stars * veil, t) : '') +
+      (!obs || obs.rank < 4 ? moonSvg(mo, M, m === 'day') : '') + cloudsSvg(obs, m) +
       '<path class="ridge-far" d="' + ridge(D.far) + '" fill="' + M.far + '"/>' +
       (snowy ? '<path d="' + snowPath() + '" fill="' + M.snow + '" opacity="0.92"/>' : '') +
-      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>' + labels(M);
+      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>' + riverSvg(M) + precipSvg(obs, m) + labels(M);
+    if (!nowEl) { nowEl = document.createElement('div'); nowEl.className = 'hero-now'; host.appendChild(nowEl); }
+    const tm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: '2-digit' });
+    nowEl.textContent = obs ? 'Stevens Field ' + tm.format(obs.at).toLowerCase().replace(' ', '\u2009') + ' · ' + describe(obs) +
+      (obs.tC != null ? ' · ' + Math.round(obs.tC * 9 / 5 + 32) + '°F' : '') + (mo.alt > 1 && m !== 'day' && (!obs || obs.rank < 4) ? ' · ' + moonName(mo) : '') : '';
+    nowEl.hidden = !obs;
     host.dataset.sky = m;
     host.style.setProperty('--hero-ink', M.ink);
   }
-  draw();
+  draw(); loadObs();
   setInterval(() => { if (!document.hidden) draw(); }, 5 * 6e4);
-  return { draw, mood, sunAlt };
+  setInterval(() => { if (!document.hidden) loadObs(); }, 10 * 6e4);
+  return { draw, mood, sunAlt, moon, parseMetar, describe, river(cat, flow) { riv = { cat, flow }; draw(); }, _obs: o => { obs = o; draw(); } };
 })();
 
 (function boot() {

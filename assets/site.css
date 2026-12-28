@@ -334,3 +334,13 @@ header.hero .sky .pk text.sub{font-size:8.5px;font-weight:500;opacity:.8}
 header.hero .sky .tw{animation-name:sky-tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
 @media (prefers-reduced-motion: reduce){header.hero .sky .tw{animation:none}}
 @media (max-width:600px){header.hero .sky .pk{display:none}}
+header.hero .hero-now{position:absolute;right:14px;bottom:16px;font:600 11.5px var(--body);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);letter-spacing:.01em;z-index:1}
+@keyframes sky-fall{from{transform:translate(0,0)}to{transform:translate(-18px,212px)}}
+@keyframes sky-rain{from{transform:translate(0,0)}to{transform:translate(-14px,216px)}}
+@keyframes sky-drift{from{transform:translateX(-30px)}to{transform:translateX(30px)}}
+@keyframes sky-flow{to{stroke-dashoffset:-400}}
+header.hero .sky .flake{animation:sky-fall linear infinite}
+header.hero .sky .drop{animation:sky-rain linear infinite}
+header.hero .sky .cloud{animation:sky-drift ease-in-out infinite alternate}
+header.hero .sky .flow{animation:sky-flow linear infinite}
+@media (prefers-reduced-motion: reduce){header.hero .sky .flake,header.hero .sky .drop,header.hero .sky .cloud,header.hero .sky .flow{animation:none}}
