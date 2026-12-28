@@ -1838,13 +1838,18 @@ const SKY = (() => {
   const yOf = a => Hh - 6 - (a - lo) / (hi - lo) * (Hh * 0.46);
   const xOf = i => i / (n - 1) * W;
   const ridge = arr => 'M0 ' + Hh + ' ' + arr.map((a, i) => 'L' + xOf(i).toFixed(1) + ' ' + yOf(a).toFixed(1)).join(' ') + ' L' + W + ' ' + Hh + ' Z';
-  function snowPath() {   // a band under the skyline wherever the ridge is above ~3,300 m, deeper on the higher peaks
-    const top = [], bot = [];
+  function snowPath(line, k, f) {   // a band under the skyline wherever the ridge is above the snow line, deeper on the higher peaks
+    const top = [], bot = [], per = 35 + 20 * (f || 0), cap = (16 + 10 * (f || 0)) * k;   // after a storm: still deeper higher up, not one even stripe
     D.far.forEach((a, i) => {
-      const y = yOf(a), depth = Math.max(0, Math.min(14, (D.h[i] - 3300) / 35));
+      const y = yOf(a), depth = Math.max(0, Math.min(cap, (D.h[i] - line) / per * k));
       top.push(xOf(i).toFixed(1) + ' ' + y.toFixed(1)); bot.push(xOf(i).toFixed(1) + ' ' + (y + depth).toFixed(1));
     });
     return 'M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z';
+  }
+  function dustPath(f, M) {   // fresh snow on the nearer hills: a thin white edge along their tops
+    const top = [], bot = [], th = 2 + 4 * f;
+    D.near.forEach((a, i) => { const y = yOf(a); top.push(xOf(i).toFixed(1) + ' ' + y.toFixed(1)); bot.push(xOf(i).toFixed(1) + ' ' + (y + th).toFixed(1)); });
+    return '<path d="M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z" fill="' + M.snow + '" opacity="' + (0.45 + 0.4 * f).toFixed(2) + '"/>';
   }
   // Stars: a fixed pattern that turns with the real sky. Low in the north (this view), stars drift west to east (left to right)
   // as the sky wheels around the North Star, about 6 degrees of bearing an hour, so it shifts between visits; they also twinkle.
@@ -2004,12 +2009,42 @@ const SKY = (() => {
     return out;
   }
 
+  // ---- snow on the mountains, from Wolf Creek Summit's snow station (SNOTEL 874): how deep the cap is depends on today's depth
+  // compared with the 29-year median for the date; a storm in the last few days brings the snow line down the slopes and dusts
+  // the nearer hills, fading over about four days. No data: fall back to the calendar (November through May).
+  let snowNow = null;   // {depth, ratio, fresh}
+  async function loadSnow() {
+    try {
+      const iso = d => new Date(d).toISOString().slice(0, 10);
+      const r = await fetch('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=874:CO:SNTL&elements=SNWD&duration=DAILY&beginDate=' +
+        iso(Date.now() - 10 * 864e5) + '&endDate=' + iso(Date.now()));
+      if (!r.ok) throw new Error(r.status);
+      const v = (((await r.json())[0] || {}).data || [])[0];
+      const pts = ((v && v.values) || []).filter(p => typeof p.value === 'number' && p.value >= 0);
+      if (!pts.length || Date.now() - Date.parse(pts[pts.length - 1].date) > 4 * 864e5) throw new Error('no recent snow depth');
+      const last = pts[pts.length - 1], [mm, dd] = last.date.slice(5).split('-').map(Number);
+      const med = SNWD_MEDIAN[mm - 1][dd - 1];
+      let fresh = 0;   // new snow (sum of daily rises of 2"+), weighted by how many days ago it fell
+      const W8 = [1, 0.7, 0.45, 0.2];
+      for (let i = pts.length - 1, k = 0; i > 0 && k < W8.length; i--, k++) { const g = pts[i].value - pts[i - 1].value; if (g >= 2) fresh += g * W8[k]; }
+      snowNow = { depth: last.value, ratio: med > 0 ? last.value / med : (last.value > 0 ? 1 : 0), fresh: Math.min(1, fresh / 12), date: last.date };
+    } catch (e) { snowNow = null; }
+    draw();
+  }
+
   let svg = null, nowEl = null;
   function draw(t) {
     t = t || Date.now();
     const m = mood(t), M = MOODS[m];
     const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', month: 'numeric' }).format(t));
-    const snowy = month >= 11 || month <= 5;
+    // snow cap: from the snow station when we have it, else the calendar
+    let snowy, line = 3300, k = 1, dust = 0;
+    if (snowNow) {
+      snowy = snowNow.depth > 0;
+      k = snowNow.depth < 6 ? 0.4 : Math.max(0.5, Math.min(1.6, 0.5 + 0.5 * snowNow.ratio));
+      line = (snowNow.depth < 6 ? 3550 : 3300) - 700 * snowNow.fresh;
+      dust = snowNow.fresh > 0.3 ? snowNow.fresh : 0;
+    } else snowy = month >= 11 || month <= 5;
     if (!svg) {
       svg = document.createElementNS(svgNS, 'svg');
       svg.setAttribute('class', 'sky'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
@@ -2022,8 +2057,8 @@ const SKY = (() => {
       '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars && veil ? stars(M.stars * veil, t) : '') +
       (!obs || obs.rank < 4 ? moonSvg(mo, M, m === 'day') : '') + cloudsSvg(obs, m) +
       '<path class="ridge-far" d="' + ridge(D.far) + '" fill="' + M.far + '"/>' +
-      (snowy ? '<path d="' + snowPath() + '" fill="' + M.snow + '" opacity="0.92"/>' : '') +
-      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>' + riverSvg(M) + precipSvg(obs, m) + labels(M);
+      (snowy ? '<path d="' + snowPath(line, k, snowNow ? snowNow.fresh : 0) + '" fill="' + M.snow + '" opacity="0.92"/>' : '') +
+      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>' + (snowy && dust ? dustPath(dust, M) : '') + riverSvg(M) + precipSvg(obs, m) + labels(M);
     if (!nowEl) { nowEl = document.createElement('div'); nowEl.className = 'hero-now'; host.appendChild(nowEl); }
     const tm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: '2-digit' });
     nowEl.textContent = obs ? 'Stevens Field ' + tm.format(obs.at).toLowerCase().replace(' ', '\u2009') + ' · ' + describe(obs) +
@@ -2032,10 +2067,11 @@ const SKY = (() => {
     host.dataset.sky = m;
     host.style.setProperty('--hero-ink', M.ink);
   }
-  draw(); loadObs();
+  draw(); loadObs(); loadSnow();
+  setInterval(() => { if (!document.hidden) loadSnow(); }, 3 * 36e5);
   setInterval(() => { if (!document.hidden) draw(); }, 5 * 6e4);
   setInterval(() => { if (!document.hidden) loadObs(); }, 10 * 6e4);
-  return { draw, mood, sunAlt, moon, parseMetar, describe, river(cat, flow) { riv = { cat, flow }; draw(); }, _obs: o => { obs = o; draw(); } };
+  return { draw, mood, sunAlt, moon, parseMetar, describe, river(cat, flow) { riv = { cat, flow }; draw(); }, _obs: o => { obs = o; draw(); }, _snow: v => { snowNow = v; draw(); } };
 })();
 
 (function boot() {
