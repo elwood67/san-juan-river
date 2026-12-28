@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-27T18:43:58Z",
+  "generated": "2026-12-28T00:47:50Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-27T17:06:38+00:00",
-  "afd_issued": "2026-12-27T17:35:00+00:00",
-  "headline": "Dry and mild through midweek, with snow possible next weekend",
+  "nws_updated": "2026-12-27T20:26:46+00:00",
+  "afd_issued": "2026-12-27T23:50:00+00:00",
+  "headline": "Dry and sunny through midweek; snow chances return Friday night",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -13,18 +13,18 @@
     "next48": {
       "low": 0.0,
       "best": 0.0,
-      "high": 0.0
+      "high": 0.1
     }
   },
   "confidence": "high",
   "why": [
-    "Skies are clear in Pagosa and at every upwind station: Durango, Cortez, Farmington and Telluride.",
-    "The air is very dry, with a temperature of 36F and a dewpoint of 9F in town.",
-    "The NWS forecast and all four models agree on 0.0 inches through the next 48 hours.",
-    "Today's passing wave brings light snow only to the northern mountains, then a ridge builds Monday."
+    "Skies are clear in Pagosa, Durango, Cortez, Farmington and Telluride, with nothing falling upwind.",
+    "Town air is very dry: 36F with a dewpoint of 7F at the last airport reading.",
+    "NWS, HRRR, the model blend and GFS all show zero through 48 hours; only the European hints at 0.3 inches.",
+    "High pressure builds Monday, and forecasters expect mostly dry weather for the majority of the week."
   ],
-  "summary": "No snow in town through at least Tuesday. Expect a high near 41 today, then a cold night with a low around 8. Monday reaches about 43, Tuesday 41 and Wednesday 42, with light winds and cold nights. Thursday warms to near 46 and New Year's Day to near 49. Rain and snow showers arrive Friday night, turning to snow showers Saturday. The NWS has 3 to 5 inches possible in town Saturday, but the rain/snow line is still uncertain.",
-  "watch_for": "A warm, wet storm from Friday night through Saturday night could bring rain, snow or both to town, and confidence in the details is low.",
+  "summary": "No snow in town for the next couple of days. Tonight is mostly clear and cold, with a low around 8. Monday is sunny with a high near 43 and light wind, then clouds increase Monday night with a low around 14. Tuesday and Wednesday stay mostly sunny, with highs near 41 and 42. Thursday warms to near 46. No new snow is expected on town roads through midweek. Snow showers look likelier Friday night into Saturday.",
+  "watch_for": "A weekend storm could bring NWS totals of 1 to 2 inches Friday night and 3 to 5 inches Saturday, but the rain/snow line is uncertain.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -42,7 +42,7 @@
     },
     "European": {
       "snow24": 0.0,
-      "snow48": 0.0,
+      "snow48": 0.3,
       "water48": 0.0
     },
     "GFS": {
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "No new snow for now; next weekend looks more promising",
+    "headline": "No new snow yet; weekend storm worth watching",
     "confidence": "high",
-    "summary": "Snow depth is holding at 45 inches at the summit SNOTEL, with nothing new through Tuesday. Highs run near 21 today and 26 Monday, with wind chills as low as -6 tonight. Tuesday gusts could reach 40 mph. Snow returns Friday night into Saturday. CDOT reports rocks on the road near South Fork, slower speeds advised.",
+    "summary": "No fresh snow through Tuesday, with the nearby SNOTEL depth holding around 45 inches. Monday is sunny with a high near 26 and wind chills as low as -3. Tuesday turns windier, with gusts as high as 40 mph. The next real snow chance arrives Friday night into Saturday, though details are uncertain.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -64,7 +64,7 @@
       "next48": {
         "low": 0.0,
         "best": 0.0,
-        "high": 0.0
+        "high": 0.1
       }
     },
     "sources": {
@@ -84,7 +84,7 @@
       },
       "European": {
         "snow24": 0.0,
-        "snow48": 0.0,
+        "snow48": 0.1,
         "water48": 0.0
       },
       "GFS": {
@@ -103,34 +103,34 @@
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "Cool, dry air and light winds suit a soak, with temperatures dropping quickly after sunset.",
+      "why": "A clear, cold evening with a low around 8 makes hot water especially inviting.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "Wolf Creek's summit station shows 45 inches on the ground, with a high near 21 and no new snow.",
+      "why": "Wolf Creek has about 45 inches on the nearby snow sensor, with sunshine forecast Monday.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
       "activity": "Snowshoeing",
-      "why": "There is plenty of snow up high, and today is dry with modest mountain winds.",
+      "why": "Deep snow up high and light winds in town suit a quiet winter outing.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
       "activity": "Photography",
-      "why": "Clear late-morning skies and ten-mile visibility, with some clouds expected this afternoon.",
+      "why": "Clear skies and very dry air favor crisp evening light, stars and mountain views.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
-      "activity": "Wildlife Viewing",
-      "why": "Light winds, dry weather and good visibility make for a pleasant day of looking around.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
+      "activity": "Galleries",
+      "why": "An easy indoor choice as temperatures drop quickly after sunset.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
     }
   ],
   "now": {
-    "time": "2026-12-27T18:15:00+00:00",
+    "time": "2026-12-27T23:55:00+00:00",
     "temp_f": 36,
-    "dewpoint_f": 9,
-    "text": "Clear"
+    "dewpoint_f": 7,
+    "text": ""
   }
 }
