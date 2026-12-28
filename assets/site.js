@@ -1783,6 +1783,92 @@ const HOME = (() => {
   return { river, wx, alerts };
 })();
 
+/* Skyline from downtown Pagosa Springs (37.2694 N, 107.0098 W, eye 2,193 m), az 280..67 deg in 1-deg steps: highest
+   view angle per bearing (far), the same within 8 km (near hills), and the ground height there. From Copernicus 90 m elevation via
+   the Open-Meteo elevation API, Dec 2026, with earth curvature and refraction. */
+window.SKYLINE = {"az0":280,"step":1,"far":[2.555,2.521,2.417,2.383,2.383,2.486,2.435,2.314,2.452,2.452,2.521,2.624,2.624,2.607,2.435,2.331,2.314,2.176,2.194,2.194,1.952,1.952,1.849,1.849,1.815,1.771,1.822,1.897,1.926,2.002,2.039,2.001,2.011,2.02,2.011,1.954,1.897,1.812,1.824,1.916,2.051,2.068,2.06,1.913,1.811,1.954,1.969,1.999,2.225,2.244,2.318,2.421,2.455,2.801,3.144,3.144,3.144,3.23,3.658,3.658,3.658,3.658,3.375,3.694,3.773,4.176,3.649,3.678,3.836,3.649,3.588,3.388,3.356,3.584,3.317,3.399,3.485,3.811,3.749,4.149,3.721,3.448,3.08,3.01,3.283,3.506,3.456,3.687,3.204,3.182,3.254,3.402,3.638,3.57,3.427,3.849,3.636,3.123,3.009,2.942,2.922,2.955,3.072,2.881,2.563,2.552,2.849,2.539,2.272,2.265,2.406,2.213,2.366,2.366,2.813,2.702,2.624,2.481,2.803,2.71,2.483,2.271,2.09,2.09,2.09,2.287,2.295,2.295,2.411,2.062,2.062,2.108,2.442,2.741,2.729,2.998,3.322,3.535,3.544,3.621,3.616,3.707,3.996,3.639,3.541,3.405,3.275,3.485],"near":[2.555,2.521,2.417,2.383,2.383,2.486,2.435,2.314,2.452,2.452,2.521,2.624,2.624,2.607,2.435,2.331,2.314,2.176,2.194,2.194,1.952,1.952,1.849,1.849,1.815,1.771,1.822,1.897,1.926,1.993,2.039,2.001,2.011,2.02,2.011,1.954,1.897,1.812,1.824,1.916,2.051,2.068,2.06,1.826,1.811,1.954,1.969,1.999,1.901,1.592,1.479,2.37,2.37,2.801,3.144,3.144,3.144,3.144,3.658,3.658,3.658,3.658,2.401,2.401,2.401,2.401,1.374,1.321,1.2,1.306,1.328,1.653,1.562,1.689,1.632,1.732,1.758,1.656,1.656,1.541,1.656,1.732,1.86,1.873,1.809,2.026,2.013,1.86,1.707,1.707,1.528,1.427,1.384,1.367,1.487,1.63,1.57,1.419,1.449,1.404,1.441,1.434,1.517,1.358,1.622,1.441,1.208,1.132,1.183,1.573,1.573,1.97,2.366,2.366,2.813,2.624,2.624,2.469,2.469,2.331,2.125,2.125,2.09,2.09,2.09,2.287,2.295,2.295,2.411,2.062,2.062,1.657,1.644,1.644,1.494,1.375,1.375,1.784,1.784,1.939,2.082,2.21,2.18,2.263,2.09,1.713,1.751,1.826],"h":[2342,2340,2334,2332,2332,2338,2335,2328,2336,2336,2340,2346,2346,2345,2335,2329,2328,2320,2321,2321,2307,2307,2301,2301,2299,2333,2388,2396,2399,3764,2281,2407,2408,2409,2408,2402,2396,2387,2412,2423,2439,2441,2440,2557,2437,2456,2458,2462,2667,2671,2747,2771,2779,2242,2248,2248,2248,3278,2257,2257,2257,2257,3326,3431,3457,3590,3416,3577,3635,3566,3710,3470,3614,3708,3077,3474,3121,3626,3449,3581,3440,3350,3500,3471,3584,3676,3495,3580,3402,3542,3572,3475,3562,3537,3343,3482,3412,3243,2645,2635,3589,3604,3658,3570,3577,3418,3555,3412,2803,3423,3496,3396,2331,2331,2357,3487,2346,3253,3534,3491,3386,3288,2315,2315,2315,2233,2292,2292,2297,2282,2282,2830,2776,2846,2843,2906,2982,3032,3034,3052,3273,3300,3385,3280,3251,3211,3066,3121]};
+
+/* Header banner: the real skyline seen from downtown Pagosa Springs (traced from elevation data, looking
+   north-west round to east, ~280° to 110°), under a sky that follows the sun's actual position here:
+   day, sunrise/sunset alpenglow, twilight, night with stars. Snow on the high peaks from November to May. */
+const SKY = (() => {
+  const D = window.SKYLINE;   // {az0, step, far:[deg], near:[deg], h:[m]} filled in below
+  const host = document.querySelector('header');
+  if (!D || !host) return { draw() {} };
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const W = 1000, Hh = 200;
+  const MOODS = {
+    day:      { sky: ['#5f9fd3', '#a9d0ec', '#e4f1f8'], far: '#7d9db4', near: '#3f5f50', snow: '#f7fafc', ink: '#13222a', stars: 0 },
+    glow:     { sky: ['#3b4f86', '#c9748a', '#f6b77e'], far: '#7a5f80', near: '#3a2f4a', snow: '#f7cdbd', ink: '#fff8f2', stars: 0 },
+    twilight: { sky: ['#13254a', '#2f4f86', '#6f86b4'], far: '#33456b', near: '#1b2643', snow: '#9fb0d3', ink: '#f2f6ff', stars: 0.35 },
+    night:    { sky: ['#060b1c', '#0e1a3a', '#1d2c55'], far: '#141f3a', near: '#0a1124', snow: '#3e4f78', ink: '#eef3ff', stars: 1 },
+  };
+  function sunAlt(t, lat = 37.2694, lon = -107.0098) {   // degrees above the horizon
+    const d = t / 864e5 + 2440587.5 - 2451545.0, r = Math.PI / 180;
+    const g = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d;
+    const L = (q + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * r, e = (23.439 - 0.00000036 * d) * r;
+    const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L));
+    const gmst = ((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24;
+    const ha = (gmst * 15 + lon) * r - ra, la = lat * r;
+    return Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha)) / r;
+  }
+  function mood(t) {
+    const a = sunAlt(t);
+    return a > 7 ? 'day' : a > -3 ? 'glow' : a > -11 ? 'twilight' : 'night';
+  }
+  // horizontal: whole panorama across the banner; vertical: angles exaggerated so the peaks read at banner size
+  // Smooth the sampling steps: nearby hills (like Reservoir Hill, ~1 km out) hit the same sample on several bearings and come out
+  // flat-topped, so they get a wide average; the distant peaks only a light one, to keep their shape.
+  const smooth = (arr, k) => arr.map((_, i) => { let t = 0, w = 0; for (let j = -k; j <= k; j++) { const v = arr[i + j]; if (v == null) continue; const wt = k + 1 - Math.abs(j); t += v * wt; w += wt; } return t / w; });
+  const nearS = smooth(D.near, 3), farS = smooth(D.far, 1).map((a, i) => Math.max(a, nearS[i]));
+  D.near = nearS; D.far = farS;
+  const n = D.far.length, lo = Math.min(...D.near, ...D.far), hi = Math.max(...D.far, ...D.near);
+  const yOf = a => Hh - 6 - (a - lo) / (hi - lo) * (Hh * 0.46);
+  const xOf = i => i / (n - 1) * W;
+  const ridge = arr => 'M0 ' + Hh + ' ' + arr.map((a, i) => 'L' + xOf(i).toFixed(1) + ' ' + yOf(a).toFixed(1)).join(' ') + ' L' + W + ' ' + Hh + ' Z';
+  function snowPath() {   // a band under the skyline wherever the ridge is above ~3,300 m, deeper on the higher peaks
+    const top = [], bot = [];
+    D.far.forEach((a, i) => {
+      const y = yOf(a), depth = Math.max(0, Math.min(14, (D.h[i] - 3300) / 35));
+      top.push(xOf(i).toFixed(1) + ' ' + y.toFixed(1)); bot.push(xOf(i).toFixed(1) + ' ' + (y + depth).toFixed(1));
+    });
+    return 'M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z';
+  }
+  function stars(k) {   // fixed pattern so the sky doesn't reshuffle on every visit
+    let s = 7, out = '';
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * W, y = rnd() * Hh * 0.62, r = rnd() < 0.15 ? 1.6 : 0.9;
+      out += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r + '" fill="#fff" opacity="' + (k * (0.35 + rnd() * 0.6)).toFixed(2) + '"/>';
+    }
+    return out;
+  }
+  let svg = null;
+  function draw(t) {
+    t = t || Date.now();
+    const m = mood(t), M = MOODS[m];
+    const month = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', month: 'numeric' }).format(t));
+    const snowy = month >= 11 || month <= 5;
+    if (!svg) {
+      svg = document.createElementNS(svgNS, 'svg');
+      svg.setAttribute('class', 'sky'); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + Hh);
+      svg.setAttribute("preserveAspectRatio", "xMidYMax slice"); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+      host.prepend(svg); host.classList.add('hero');
+    }
+    svg.innerHTML = '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">' +
+      M.sky.map((c, i) => '<stop offset="' + (i / (M.sky.length - 1)) + '" stop-color="' + c + '"/>').join('') + '</linearGradient></defs>' +
+      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars ? stars(M.stars) : '') +
+      '<path d="' + ridge(D.far) + '" fill="' + M.far + '"/>' +
+      (snowy ? '<path d="' + snowPath() + '" fill="' + M.snow + '" opacity="0.92"/>' : '') +
+      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>';
+    host.dataset.sky = m;
+    host.style.setProperty('--hero-ink', M.ink);
+  }
+  draw();
+  setInterval(() => { if (!document.hidden) draw(); }, 5 * 6e4);
+  return { draw, mood, sunAlt };
+})();
+
 (function boot() {
   render();
   liveRefresh();
