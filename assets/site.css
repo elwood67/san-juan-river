@@ -328,3 +328,9 @@ header.hero .brand-sub{opacity:.85}
 header.hero[data-sky="day"] h1,header.hero[data-sky="day"] .brand-sub{text-shadow:0 1px 10px rgba(255,255,255,.55)}
 header.hero:not([data-sky="day"]) h1,header.hero:not([data-sky="day"]) .brand-sub{text-shadow:0 1px 12px rgba(0,0,0,.45)}
 header.hero .chip{background:color-mix(in srgb,var(--panel) 90%,transparent);align-self:flex-start;backdrop-filter:blur(2px)}
+header.hero .sky .pk text{font:600 10.5px var(--body);letter-spacing:.02em;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;opacity:.92}
+header.hero .sky .pk text.sub{font-size:8.5px;font-weight:500;opacity:.8}
+@keyframes sky-tw{0%,100%{opacity:var(--o)}50%{opacity:calc(var(--o) * .3)}}
+header.hero .sky .tw{animation-name:sky-tw;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+@media (prefers-reduced-motion: reduce){header.hero .sky .tw{animation:none}}
+@media (max-width:600px){header.hero .sky .pk{display:none}}

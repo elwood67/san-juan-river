@@ -1822,6 +1822,16 @@ const SKY = (() => {
   const smooth = (arr, k) => arr.map((_, i) => { let t = 0, w = 0; for (let j = -k; j <= k; j++) { const v = arr[i + j]; if (v == null) continue; const wt = k + 1 - Math.abs(j); t += v * wt; w += wt; } return t / w; });
   const nearS = smooth(D.near, 3), farS = smooth(D.far, 1).map((a, i) => Math.max(a, nearS[i]));
   D.near = nearS; D.far = farS;
+  // Named summits, checked against the terrain: each one's bearing and view angle from downtown, from its published coordinates.
+  // Pagosa Peak's true summit (12,658 ft) sits above the traced line, which samples too coarsely to catch it, so it is added back in.
+  // Wolf Creek Pass is a low point in the Divide hidden behind nearer ridges, so it is only named as "beyond".
+  const PEAKS = [
+    { name: 'Pagosa Peak', az: 345.5, ang: 4.67, h: 3858 },
+    { name: 'Treasure Mtn', sub: 'Wolf Creek Pass beyond', az: 38.3, ang: 2.96, h: 3613 },
+  ];
+  const idxOf = az => Math.round(((az - D.az0) % 360 + 360) % 360 / D.step);
+  PEAKS.forEach(pk => { const i = idxOf(pk.az); for (let j = -3; j <= 3; j++) { const k = i + j; if (k < 0 || k >= D.far.length) continue;
+    const v = pk.ang - Math.abs(j) * 0.32; if (v > D.far[k]) { D.far[k] = v; D.h[k] = Math.max(D.h[k], pk.h - Math.abs(j) * 120); } } });
   const n = D.far.length, lo = Math.min(...D.near, ...D.far), hi = Math.max(...D.far, ...D.near);
   const yOf = a => Hh - 6 - (a - lo) / (hi - lo) * (Hh * 0.46);
   const xOf = i => i / (n - 1) * W;
@@ -1834,15 +1844,47 @@ const SKY = (() => {
     });
     return 'M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z';
   }
-  function stars(k) {   // fixed pattern so the sky doesn't reshuffle on every visit
+  // Stars: a fixed pattern that turns with the real sky. Low in the north (this view), stars drift west to east (left to right)
+  // as the sky wheels around the North Star, about 6 degrees of bearing an hour, so it shifts between visits; they also twinkle.
+  const gmstH = t => (((18.697374558 + 24.06570982441908 * (t / 864e5 + 2440587.5 - 2451545.0)) % 24) + 24) % 24;
+  const PX_PER_DEG = W / (n - 1);
+  function stars(k, t) {
     let s = 7, out = '';
     const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 70; i++) {
-      const x = rnd() * W, y = rnd() * Hh * 0.62, r = rnd() < 0.15 ? 1.6 : 0.9;
-      out += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r + '" fill="#fff" opacity="' + (k * (0.35 + rnd() * 0.6)).toFixed(2) + '"/>';
+    const shift = gmstH(t) * 6 * PX_PER_DEG;
+    for (let i = 0; i < 80; i++) {
+      const x = ((rnd() * W + shift) % W), y = rnd() * Hh * 0.62, big = rnd() < 0.15, r = big ? 1.6 : 0.9;
+      const o = (k * (0.35 + rnd() * 0.6)).toFixed(2), dur = (2.5 + rnd() * 4).toFixed(1), dl = (-rnd() * 6).toFixed(1);
+      out += '<circle class="tw" cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r + '" fill="#fff" style="--o:' + o + ';opacity:' + o + ';animation-duration:' + dur + 's;animation-delay:' + dl + 's"/>';
     }
     return out;
   }
+  function labels(M) {
+    return PEAKS.map(pk => { const i = idxOf(pk.az); if (i < 0 || i >= n) return '';
+      const x = xOf(i), y = yOf(D.far[i]);
+      return '<g class="pk"><line x1="' + x.toFixed(1) + '" y1="' + (y - 4).toFixed(1) + '" x2="' + x.toFixed(1) + '" y2="' + (y - 13).toFixed(1) + '" stroke="' + M.ink + '" stroke-width="1" opacity=".6"/>' +
+        '<text x="' + x.toFixed(1) + '" y="' + (y - 17).toFixed(1) + '" text-anchor="middle" fill="' + M.ink + '" stroke="' + M.sky[1] + '">' + pk.name + '</text>' +
+        (pk.sub ? '<text class="sub" x="' + x.toFixed(1) + '" y="' + (y - 28).toFixed(1) + '" text-anchor="middle" fill="' + M.ink + '" stroke="' + M.sky[1] + '">' + pk.sub + '</text>' : '') + '</g>';
+    }).join('');
+  }
+  // A shooting star now and then on dark skies (not for people who ask their device for reduced motion).
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function meteor() {
+    if (!svg || still || document.hidden || !MOODS[host.dataset.sky] || !MOODS[host.dataset.sky].stars) return;
+    const x0 = 150 + Math.random() * 600, y0 = 10 + Math.random() * 40, len = 70 + Math.random() * 50, ang = (15 + Math.random() * 20) * Math.PI / 180;
+    const g = document.createElementNS(svgNS, 'line');
+    g.setAttribute('stroke', '#fff'); g.setAttribute('stroke-width', '1.4'); g.setAttribute('stroke-linecap', 'round');
+    svg.insertBefore(g, svg.querySelector('.ridge-far'));
+    const t0 = performance.now(), T = 900;
+    (function step(now) {
+      const p = Math.min(1, (now - t0) / T), hx = x0 + Math.cos(ang) * len * 2 * p, hy = y0 + Math.sin(ang) * len * 2 * p;
+      g.setAttribute('x1', hx.toFixed(1)); g.setAttribute('y1', hy.toFixed(1));
+      g.setAttribute('x2', (hx - Math.cos(ang) * len * Math.min(1, p * 3)).toFixed(1)); g.setAttribute('y2', (hy - Math.sin(ang) * len * Math.min(1, p * 3)).toFixed(1));
+      g.setAttribute('opacity', (p < .7 ? 1 : (1 - p) / .3).toFixed(2));
+      if (p < 1) requestAnimationFrame(step); else g.remove();
+    })(t0);
+  }
+  (function nextMeteor() { setTimeout(() => { meteor(); nextMeteor(); }, 18000 + Math.random() * 40000); })();
   let svg = null;
   function draw(t) {
     t = t || Date.now();
@@ -1857,10 +1899,10 @@ const SKY = (() => {
     }
     svg.innerHTML = '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">' +
       M.sky.map((c, i) => '<stop offset="' + (i / (M.sky.length - 1)) + '" stop-color="' + c + '"/>').join('') + '</linearGradient></defs>' +
-      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars ? stars(M.stars) : '') +
-      '<path d="' + ridge(D.far) + '" fill="' + M.far + '"/>' +
+      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars ? stars(M.stars, t) : '') +
+      '<path class="ridge-far" d="' + ridge(D.far) + '" fill="' + M.far + '"/>' +
       (snowy ? '<path d="' + snowPath() + '" fill="' + M.snow + '" opacity="0.92"/>' : '') +
-      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>';
+      '<path d="' + ridge(D.near) + '" fill="' + M.near + '"/>' + labels(M);
     host.dataset.sky = m;
     host.style.setProperty('--hero-ink', M.ink);
   }
