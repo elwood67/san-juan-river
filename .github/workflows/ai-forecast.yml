@@ -29,7 +29,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         run: |
-          python3 -m pip install --quiet pypdf || echo "pypdf not installed; Telluride's PDF report will be skipped"
+          python3 -m pip install --quiet pypdf pillow || echo "pypdf/pillow not installed; Telluride's PDF report is skipped and radar pictures get no town markers"
           python3 scripts/resort_snow.py
 
       - name: Gather live data and ask Claude

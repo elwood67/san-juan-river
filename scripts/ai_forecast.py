@@ -312,6 +312,100 @@ def obs_line(p):
             + (f" | {p['rawMessage']}" if p.get('rawMessage') else ''))
 
 
+# ---------- Radar + satellite pictures for Claude to look at ----------
+# Iowa Environmental Mesonet's map maker draws the NWS radar mosaic over the GOES infrared satellite picture, with state
+# and county lines, for any 5-minute time. Three pictures an hour apart let Claude see what is falling, where it is
+# heading and how fast. A yellow dot marks Pagosa Springs. Any failure just means a forecast without pictures.
+IMG_BBOX = (-113.0, 34.0, -103.0, 40.5)   # west, south, east, north: Arizona/Utah to the Front Range, Albuquerque to I-70
+IMG_W, IMG_H = 800, 600
+IMG_PLACES = [('Pagosa Springs', 37.2695, -107.0098), ('Wolf Creek Pass', 37.483, -106.802), ('Durango', 37.2753, -107.8801),
+              ('Farmington', 36.7281, -108.2187), ('Flagstaff', 35.1983, -111.6513), ('Grand Junction', 39.0639, -108.5506),
+              ('Albuquerque', 35.0844, -106.6504)]
+
+
+def img_xy(lat, lon):
+    w, s_, e, n = IMG_BBOX   # the map maker draws plain latitude/longitude, so pixels are linear in both
+    return round((lon - w) / (e - w) * IMG_W), round((n - lat) / (n - s_) * IMG_H)
+
+
+def mark_places(png):
+    """Draws a yellow dot on Pagosa and small labeled dots on a few towns, if Pillow is installed; otherwise returns the picture as is."""
+    try:
+        import io
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return png, False
+    im = Image.open(io.BytesIO(png)).convert('RGB')
+    d = ImageDraw.Draw(im)
+    for name, lat, lon in IMG_PLACES:
+        x, y = img_xy(lat, lon)
+        r = 7 if name == 'Pagosa Springs' else 3
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(246, 195, 68) if name == 'Pagosa Springs' else (255, 255, 255), outline=(0, 0, 0), width=2)
+        d.text((x + r + 3, y - 6), name, fill=(255, 240, 120) if name == 'Pagosa Springs' else (255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+    out = io.BytesIO(); im.save(out, 'PNG', optimize=True)
+    return out.getvalue(), True
+
+
+def fetch_pictures(paths, host='mesonet.agron.iastate.edu'):
+    """Downloads several pictures from one server over a single kept-open connection, a moment apart, retrying a dropped
+    connection after a pause. Iowa State's server refuses rapid back-to-back new connections from one computer."""
+    import http.client, time
+    out, conn = [], None
+    for i, path in enumerate(paths):
+        if i:
+            time.sleep(2)
+        for attempt in range(3):
+            try:
+                if conn is None:
+                    conn = http.client.HTTPSConnection(host, timeout=40)
+                conn.request('GET', path, headers={'User-Agent': UA['User-Agent'], 'Accept': 'image/png,*/*'})
+                r = conn.getresponse()
+                body = r.read()
+                if r.status != 200:
+                    raise ValueError(f'HTTP {r.status}')
+                out.append(body)
+                break
+            except Exception as e:
+                if conn:
+                    conn.close()
+                conn = None
+                if attempt == 2:
+                    raise ValueError(f'picture {i + 1} of {len(paths)}: {e}')
+                time.sleep(5 * (attempt + 1))
+    if conn:
+        conn.close()
+    return out
+
+
+def gather_images(now):
+    """[(label, png bytes)], oldest first: satellite + radar now-ish, 1 hour before and 2 hours before."""
+    t0 = (now - timedelta(minutes=10)).replace(second=0, microsecond=0)
+    t0 -= timedelta(minutes=t0.minute % 5)   # the newest 5-minute radar mosaic that is surely finished
+    imgs, marked = [], True
+    times = [t0 - timedelta(minutes=back) for back in (120, 60, 0)]
+    paths = [('/GIS/radmap.php?layers[]=goes&goes_sector=CONUS&goes_product=IR&layers[]=nexrad&layers[]=uscounties&bbox='
+              + ','.join(str(v) for v in IMG_BBOX) + f'&width={IMG_W}&height={IMG_H}&ts=' + t.strftime('%Y%m%d%H%M')) for t in times]
+    for back, t, png in zip((120, 60, 0), times, fetch_pictures(paths)):
+        if png[:8] != b'\x89PNG\r\n\x1a\n' or len(png) < 20000:
+            raise ValueError(f'radar picture for {t:%H:%M}Z looks wrong ({len(png)} bytes)')
+        png, ok = mark_places(png)
+        marked = marked and ok
+        local = t.astimezone(timezone(timedelta(hours=-7)))
+        imgs.append((local.strftime('%I:%M %p').lstrip('0').lower() + ' MST' + (' (latest)' if back == 0 else f' ({back // 60} hour{"s" if back > 60 else ""} earlier)'), png))
+    return imgs, marked
+
+
+def images_source(imgs, marked):
+    px = {n: img_xy(la, lo) for n, la, lo in IMG_PLACES}
+    where = ("Pagosa Springs is the yellow dot; other towns are white dots with their names" if marked else
+             f"there are no town markers; Pagosa Springs is at pixel x={px['Pagosa Springs'][0]}, y={px['Pagosa Springs'][1]}, Durango at x={px['Durango'][0]}, y={px['Durango'][1]}")
+    return ('\n\nRADAR + SATELLITE PICTURES (the images above, oldest first: ' + '; '.join(l for l, _ in imgs) + ').\n'
+            'Each is the GOES infrared satellite picture (white and light gray = cloud; the brighter, the higher and colder the tops; '
+            'in winter cold ground also shows as flat light gray, so trust bright, textured areas as cloud) '
+            'with the NWS radar mosaic on top (blue/green = light rain or snow, yellow/red = heavy), over Arizona, Utah, New Mexico and '
+            f'Colorado, with state and county lines; {where}. North is up; each picture is about 550 miles across.\n')
+
+
 def build_source(d):
     names = {'KPSO': 'Pagosa Springs airport (KPSO, in town)', 'KDRO': 'Durango (KDRO, west)', 'KCEZ': 'Cortez (KCEZ, far west)',
              'KFMN': 'Farmington NM (KFMN, southwest)', 'KTEX': 'Telluride (KTEX, northwest)'}
@@ -378,6 +472,14 @@ Make your OWN call for snow in town, like an experienced local forecaster would.
 You may go below every source if the evidence says so, but don't go above the wettest source.
 If no snow is expected, say so and give zeros.
 
+RADAR AND SATELLITE PICTURES: if the data has a RADAR + SATELLITE PICTURES section, look at the pictures it describes. Compare them
+oldest to newest to see where rain, snow and cloud are, which way they are moving and whether they are heading for Pagosa.
+Use them mostly for what is happening now and the next several hours (timing: when it starts or ends), and to check whether the
+models' story is playing out. Remember radar overshoots low snow near Pagosa, so a blank radar over town is not proof nothing is
+falling; check the town readings. Don't let the pictures push your snow totals above the wettest source. Describe what you see in
+words only (for example "a band over northern Arizona drifting northeast"), with no new numbers such as speeds or distances.
+Put that in "radar": one sentence, at most 30 words, or an empty string if there are no pictures or nothing worth saying.
+
 Also write a short plain-English forecast for the next few days (temperatures, wind, cold, roads), using the NWS numbers.
 
 Rules: use only the data below. Any temperature or other number in your text must be copied from the data or be one of your own snow numbers. Write other quantities in words. Friendly and direct, no hype, no emoji.
@@ -407,6 +509,7 @@ Reply with JSON only:
  "why": ["<reason, at most 25 words>", ... up to 4],
  "summary": "<the next few days, at most 90 words>",
  "watch_for": "<one sentence, or empty string>",
+ "radar": "<one sentence on what the radar and satellite pictures show, or empty string>",
  "wolf_creek": {"headline": "<at most 12 words, for skiers>",
                 "snow": {"next24": {"low": <inches>, "best": <inches>, "high": <inches>}, "next48": {"low": <inches>, "best": <inches>, "high": <inches>}},
                 "confidence": "low" | "medium" | "high",
@@ -418,12 +521,15 @@ DATA:
 """
 
 
-def ask_claude(source):
-    return ask_claude_raw(PROMPT + source)
+def ask_claude(source, images=None):
+    return ask_claude_raw(PROMPT + source, images)
 
 
-def ask_claude_raw(prompt):
-    body = json.dumps({'model': MODEL, 'max_tokens': MAX_TOKENS, 'messages': [{'role': 'user', 'content': prompt}]}).encode()
+def ask_claude_raw(prompt, images=None):
+    import base64
+    content = [{'type': 'image', 'source': {'type': 'base64', 'media_type': 'image/png', 'data': base64.b64encode(png).decode()}} for _, png in (images or [])]
+    content.append({'type': 'text', 'text': prompt})
+    body = json.dumps({'model': MODEL, 'max_tokens': MAX_TOKENS, 'messages': [{'role': 'user', 'content': content}]}).encode()
     req = urllib.request.Request('https://api.anthropic.com/v1/messages', data=body, headers={
         'x-api-key': os.environ['ANTHROPIC_API_KEY'], 'anthropic-version': '2023-06-01', 'content-type': 'application/json'})
     with urllib.request.urlopen(req, timeout=180) as r:
@@ -525,7 +631,9 @@ def check(ai, source, table):
     allowed = set(NUM.findall(source))
     allowed |= {n.lstrip('-') for n in allowed}
     snow_checks(ai['snow'], table, res, allowed, 'town ')
-    text = ' '.join([ai['headline'], ai['summary'], ai['watch_for']] + ai['why'])
+    radar = ai.get('radar') or ''
+    res.append((isinstance(radar, str) and len(radar.split()) <= 40, 'radar note is one short sentence (or empty)'))
+    text = ' '.join([ai['headline'], ai['summary'], ai['watch_for'], radar if isinstance(radar, str) else ''] + ai['why'])
     for n in NUM.findall(text):
         res.append((n in allowed, f'number {n} in text comes from the data or its own estimate'))
     return res
@@ -563,11 +671,24 @@ def main():
     hist = None if otd else gather_history(d['now'])
     if hist:
         source += history_source(hist)
+    images, source_text = [], source   # the answer drafts below get the text without the picture section (they get no pictures)
+    if os.environ.get('NO_RADAR_IMAGES') != '1':
+        try:
+            images, marked = gather_images(d['now'])
+            source += images_source(images, marked)
+            print(f'Radar pictures: {len(images)} ({", ".join(l for l, _ in images)}); towns marked: {marked}; {sum(len(p) for _, p in images) // 1024} KB')
+        except Exception as e:
+            images = []
+            print(f'Radar pictures: none this run ({e}); forecasting from the numbers only')
     if not os.environ.get('ANTHROPIC_API_KEY'):
         print('No ANTHROPIC_API_KEY set, so this is a dry run. This is what Claude would be given:\n')
         print(source)
+        if images and os.environ.get('SAVE_RADAR_IMAGES'):
+            for i, (lab, png) in enumerate(images):
+                open(f'radar_{i}.png', 'wb').write(png)
+            print('Saved the pictures as radar_0.png, radar_1.png, radar_2.png')
         return 0
-    ai, usage = ask_claude(source)
+    ai, usage = ask_claude(source, images)
     results = check(ai, source, d['table'])
     for ok, what in results:
         print(('ok   ' if ok else 'FAIL ') + what)
@@ -617,6 +738,8 @@ def main():
         'why': [w.strip() for w in ai['why']],
         'summary': ai['summary'].strip(),
         'watch_for': ai['watch_for'].strip(),
+        'radar': (ai.get('radar') or '').strip() if images else '',
+        'radar_images': len(images),
         'sources': d['table'],
         'wolf_creek': None if not wc_ok else {
             'headline': ai['wolf_creek']['headline'].strip(), 'confidence': ai['wolf_creek']['confidence'], 'summary': ai['wolf_creek']['summary'].strip(),
@@ -635,7 +758,8 @@ def main():
         log = json.load(open(LOG, encoding='utf-8'))
     except Exception:
         log = []
-    entry = {k: out[k] for k in ('generated', 'model', 'snow', 'confidence', 'sources')}
+    entry = {k: out[k] for k in ('generated', 'model', 'snow', 'confidence', 'sources', 'radar_images')}
+    entry['tokens_in'] = usage.get('input_tokens')   # so the cost of the pictures is on record
     if out['wolf_creek']:
         entry['wolf_creek'] = {k: out['wolf_creek'][k] for k in ('snow', 'confidence', 'sources')}
     log.append(entry)
@@ -648,7 +772,7 @@ def main():
     # Draft answers for Pagosa Talk's "Ask a local" (an admin approves each one). Never affects the forecast.
     try:
         import talk_answers
-        print(talk_answers.answer_questions(source, out, ask_claude_raw))
+        print(talk_answers.answer_questions(source_text, out, ask_claude_raw))
     except Exception as e:
         print(f'answers: failed ({e}); the forecast above is saved and unaffected')
     return 0
