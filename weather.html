@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Pagosa Springs weather: Claude's AI forecast, the NWS 7-day, alerts, snow measured around town, Wolf Creek Pass road conditions from CDOT.">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<link rel="stylesheet" href="assets/site.css?v=20261228h">
+<link rel="stylesheet" href="assets/site.css?v=20261228i">
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -101,13 +101,11 @@
 
   <section class="card" id="radar">
     <h2>Storm radar</h2>
-    <div class="fm-chips rd-pick" id="rdPick" role="group" aria-label="Which radar">
-      <button type="button" data-r="KGJX" aria-pressed="true">Grand Junction <small>covers Pagosa &amp; Wolf Creek</small></button>
-      <button type="button" data-r="KABX" aria-pressed="false">Albuquerque <small>storms from the south</small></button>
-    </div>
-    <div class="rd-box"><img id="rdImg" alt="National Weather Service radar image" width="600" height="550" loading="lazy" decoding="async"></div>
-    <div class="rd-bar"><button type="button" class="td-morebtn" id="rdPlay">▶ Play the last hour</button> <span class="cap" id="rdNote"></span></div>
-    <p class="cap">National Weather Service radar, updated every few minutes; colors show how hard it's raining or snowing (green light, yellow and red heavy). Pagosa Springs is near the bottom of the Grand Junction picture. That radar sits on Grand Mesa about 140 miles away; by the time its lowest beam reaches Pagosa it's around 26,000 feet up, above most snow clouds, so <b>light snow from low clouds often doesn't show up even while it's snowing in town</b>. Treat a blank radar as "nothing big," not "nothing falling." <a href="https://radar.weather.gov/" target="_blank" rel="noopener">Interactive radar on weather.gov ↗</a></p>
+    <div class="rd-wrap"><div id="rmap" role="region" aria-label="Radar map centered on Pagosa Springs; drag to move, pinch or use + and − to zoom"></div>
+      <div class="rd-time" id="rdTime" aria-live="polite"></div></div>
+    <div class="rd-bar"><button type="button" class="td-morebtn" id="rdPlay">▶ Play the last 45 minutes</button>
+      <button type="button" class="td-morebtn" id="rdHome">⌂ Back to Pagosa</button> <span class="cap" id="rdNote">Loads when you scroll here…</span></div>
+    <p class="cap">All the National Weather Service radars around us merged into one picture (Grand Junction, Albuquerque, Pueblo, Denver and more), every 5 minutes. Drag to see what's coming; most storms here arrive from the west and southwest. Colors show how hard it's raining or snowing: green light, yellow and red heavy. <b>Radar misses a lot of light snow around Pagosa:</b> the nearest radar is about 140 miles away on Grand Mesa, and its lowest beam passes about 26,000 feet over town, above most snow clouds. Treat a blank radar as "nothing big," not "nothing falling." Single-radar loops from the NWS: <a href="https://radar.weather.gov/ridge/standard/KGJX_loop.gif" target="_blank" rel="noopener">Grand Junction ↗</a> · <a href="https://radar.weather.gov/ridge/standard/KABX_loop.gif" target="_blank" rel="noopener">Albuquerque ↗</a> · <a href="https://radar.weather.gov/" target="_blank" rel="noopener">interactive radar on weather.gov ↗</a></p>
   </section>
 
   <div class="foot">
@@ -115,12 +113,13 @@
     <div>© 2026 Dave Tuggle. All rights reserved. River, forecast and snowpack data are public-domain US government data (USGS, NWS, NRCS).</div>
     <div>Weather: National Weather Service forecasts and station readings. Computer-model snow totals (HRRR, NWS model blend, European, GFS) from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and summed into 24- and 48-hour totals here. Measured snow: <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> volunteers via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>; "on this day" records from the NWS co-op station Pagosa Springs 1SE via ACIS. "Claude's call" is written by Claude, an AI model made by Anthropic. Pagosa Talk posts are from visitors and locals, not checked for accuracy. Banner: skyline from Copernicus elevation data via Open-Meteo; weather from the Stevens Field (KPSO) station via the National Weather Service; stars from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (Olaf Frohn, BSD license; Hipparcos catalog).</div>
     <div>Readings: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS 09342500</a> (15-minute, provisional). Flood stages, crests and forecast: <a href="https://water.noaa.gov/gauges/PSPC2" target="_blank" rel="noopener">NWS PSPC2</a>. Normal-for-the-date range: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS daily statistics</a> and rating curve. Snowpack: <a href="https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/874:co:SNTL/CurrentWY,0/WTEQ::value,SNWD::value,PREC::value,TOBS::value,TMAX::value,TMIN::value,TAVG::value" target="_blank" rel="noopener">NRCS SNOTEL Wolf Creek Summit (874)</a>.</div>
+    <div>Radar map: NWS NEXRAD mosaic via the <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> (Iowa State University); base map USGS The National Map.</div>
     <div id="footNote"></div>
   </div>
 </div>
 
-<script src="assets/site.js?v=20261228h"></script>
-<script src="assets/talk.js?v=20261228h"></script>
+<script src="assets/site.js?v=20261228i"></script>
+<script src="assets/talk.js?v=20261228i"></script>
 
 <!-- Visit counter (GoatCounter: no cookies) -->
 <script data-goatcounter="https://elwood67.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

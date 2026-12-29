@@ -371,10 +371,13 @@ header.hero .sky .cl{font:500 8.5px var(--body);fill:#dfe8ff;opacity:.55;letter-
 header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 @media (max-width:600px){header.hero .sky .cl{display:none}}
 
-/* Storm radar (Weather page) */
-.rd-pick button small{font-weight:500;color:var(--muted);margin-left:4px}
-.rd-pick button[aria-pressed="true"] small{color:inherit;opacity:.8}
-.rd-box{margin:10px 0 6px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;max-width:600px}
-.rd-box img{display:block;width:100%;height:auto;aspect-ratio:600/550}
-.rd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
-@media (max-width:600px){.rd-pick button small{display:none}}
+/* Storm radar (Weather page): Leaflet map with the NEXRAD mosaic */
+.rd-wrap{position:relative;margin:8px 0 6px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#rmap{height:460px;background:#d9e1df}
+@media (max-width:600px){#rmap{height:360px}}
+#rmap .rm-base{opacity:.8}
+.rd-time{position:absolute;left:8px;bottom:8px;z-index:500;font:600 12.5px var(--body);background:rgba(255,255,255,.88);color:#14231f;border-radius:6px;padding:3px 8px;pointer-events:none}
+.rd-time:empty{display:none}
+.rd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#rmap .leaflet-tooltip.rm-town{background:rgba(255,255,255,.85);border:0;box-shadow:none;font:600 12px var(--body);color:#14231f;padding:1px 5px}
+#rmap .leaflet-tooltip.rm-town::before{display:none}

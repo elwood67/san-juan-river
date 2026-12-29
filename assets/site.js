@@ -1782,30 +1782,67 @@ const PB = (() => {
 })();
 if (onPage('powder')) PB.init();
 
-/* Storm radar: the NWS's own radar pictures (public domain). A still of the latest scan loads first (small, ~50 KB);
-   "Play the last hour" swaps in the animated loop (about 1-2 MB, so it only loads when asked). Refreshes every 5 minutes. */
+/* Storm radar: a Leaflet map centered on Pagosa with the NWS NEXRAD mosaic (all nearby radars merged), from the Iowa
+   Environmental Mesonet's tile cache. The latest scan shows first; "Play" steps through the last 45 minutes in 5-minute
+   frames (each frame is its own tile layer, loaded only when Play is pressed). Refreshes every 5 minutes. */
 const RADAR = (() => {
-  const base = id => 'https://radar.weather.gov/ridge/standard/' + id;
-  let site = 'KGJX', loop = false, timer = null;
-  function show() {
-    const img = $('rdImg'), stamp = Math.floor(Date.now() / 3e5);   // new URL every 5 min so browsers don't reuse a stale picture
-    img.src = base(site + (loop ? '_loop.gif' : '_0.gif')) + '?t=' + stamp;
-    img.alt = 'National Weather Service radar, ' + (site === 'KGJX' ? 'Grand Junction' : 'Albuquerque') + (loop ? ', last hour animated' : ', latest scan');
-    $('rdPlay').textContent = loop ? '■ Show latest only' : '▶ Play the last hour';
-    $('rdNote').textContent = loop ? 'Loop loading… (about 1–2 MB)' : '';
-    for (const b of document.querySelectorAll('#rdPick button')) b.setAttribute('aria-pressed', String(b.dataset.r === site));
+  const HOME = [37.05, -107.45], ZOOM = 7;   // a little west and south of Pagosa, where most storms come from
+  const OFFS = [45, 40, 35, 30, 25, 20, 15, 10, 5, 0];   // minutes before the latest scan
+  const tile = (m, stamp) => 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '') + '/{z}/{x}/{y}.png?t=' + stamp;
+  let map = null, layers = {}, playing = false, timer = null, frame = OFFS.length - 1, latest = null, stamp = 0;
+  const hm = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(t).toLowerCase();
+  const label = m => latest ? 'Radar ' + hm(latest - m * 6e4) + (m ? '' : ' · latest') : (m ? m + ' min before latest' : 'Latest radar');
+  const loadCss = h => new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.append(l); });
+  const loadJs = src => new Promise((res, rej) => { if (window.L) return res(); const x = document.createElement('script'); x.src = src; x.onload = res; x.onerror = () => rej(new Error('couldn’t load the map library')); document.head.append(x); });
+  function layer(m) {
+    if (!layers[m]) layers[m] = L.tileLayer(tile(m, stamp), { opacity: 0, maxNativeZoom: 10, maxZoom: 11, zIndex: 400, attribution: 'Radar: NWS NEXRAD via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>' }).addTo(map);
+    return layers[m];
+  }
+  function showFrame(i) {
+    frame = i;
+    OFFS.forEach((m, k) => { if (layers[m]) layers[m].setOpacity(k === i ? 0.72 : 0); });
+    layer(OFFS[i]).setOpacity(0.72);
+    $('rdTime').textContent = label(OFFS[i]);
+  }
+  function stop() { playing = false; clearTimeout(timer); $('rdPlay').textContent = '▶ Play the last 45 minutes'; showFrame(OFFS.length - 1); }
+  function play() {
+    playing = true; $('rdPlay').textContent = '■ Stop';
+    OFFS.forEach(m => layer(m));   // start every frame loading
+    const step = i => { if (!playing) return; showFrame(i); timer = setTimeout(() => step(i === OFFS.length - 1 ? 0 : i + 1), i === OFFS.length - 1 ? 1800 : 550); };
+    step(0);
+  }
+  async function stampLatest() {   // when the mosaic's latest scan is from (best effort; the map works without it)
+    try { const j = JSON.parse(await getText('https://mesonet.agron.iastate.edu/json/tms.json')); const s = (j.services || []).find(x => x.id === 'ridge_uscomp_n0q' || x.id === 'nexrad-n0q'); latest = s && s.utc_valid ? Date.parse(s.utc_valid) : null; }
+    catch (e) { latest = null; }
+  }
+  async function refresh() {   // new tiles every 5 minutes: drop the old frames and show the latest again
+    stamp = Math.floor(Date.now() / 3e5);
+    await stampLatest();
+    for (const m in layers) map.removeLayer(layers[m]);
+    layers = {};
+    if (playing) play(); else showFrame(OFFS.length - 1);
+  }
+  async function start() {
+    try {
+      $('rdNote').textContent = 'Loading the radar map…';
+      await Promise.all([loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'), loadJs('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')]);
+      map = L.map('rmap', { center: HOME, zoom: ZOOM, minZoom: 5, maxZoom: 11, scrollWheelZoom: false, attributionControl: true });
+      L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 11, className: 'rm-base', attribution: 'USGS The National Map' }).addTo(map);
+      for (const [n, la, lo, dir] of [['Pagosa Springs', 37.2695, -107.0098, 'right'], ['Wolf Creek Pass', 37.483, -106.802, 'right'], ['Durango', 37.2753, -107.8801, 'left']])
+        L.circleMarker([la, lo], { radius: n === 'Pagosa Springs' ? 6 : 4, color: '#14231f', weight: 2, fillColor: n === 'Pagosa Springs' ? '#f6c344' : '#fff', fillOpacity: 1, zIndexOffset: 1000 })
+          .addTo(map).bindTooltip(n, { permanent: true, direction: dir, className: 'rm-town', offset: dir === 'left' ? [-6, 0] : [6, 0] });
+      await refresh();
+      $('rdNote').textContent = 'Drag to move; pinch or + / − to zoom.';
+      setInterval(() => { if (!document.hidden) refresh(); }, 3e5);
+    } catch (e) { $('rdNote').textContent = 'Radar map unavailable right now (' + (e.message || e) + '); use the NWS links below.'; }
   }
   function init() {
-    const img = $('rdImg');
-    img.addEventListener('load', () => { $('rdNote').textContent = loop ? 'Last hour, looping.' : 'Latest scan.'; });
-    img.addEventListener('error', () => { $('rdNote').textContent = 'Radar picture unavailable right now; try the weather.gov link below.'; });
-    for (const b of document.querySelectorAll('#rdPick button')) b.addEventListener('click', () => { site = b.dataset.r; show(); });
-    $('rdPlay').addEventListener('click', () => { loop = !loop; show(); });
-    const start = () => { show(); if (!timer) timer = setInterval(() => { if (!document.hidden) show(); }, 3e5); };
+    $('rdPlay').addEventListener('click', () => { if (!map) return; playing ? stop() : play(); });
+    $('rdHome').addEventListener('click', () => { if (map) map.setView(HOME, ZOOM); });
     if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '300px' }).observe($('radar'));
     else start();
   }
-  return { init };
+  return { init, _tile: tile, _offs: OFFS };
 })();
 if (onPage('radar')) RADAR.init();
 
