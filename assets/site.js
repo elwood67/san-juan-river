@@ -1783,53 +1783,109 @@ const PB = (() => {
 if (onPage('powder')) PB.init();
 
 /* Storm radar: a Leaflet map centered on Pagosa with the NWS NEXRAD mosaic (all nearby radars merged), from the Iowa
-   Environmental Mesonet's tile cache. The latest scan shows first; "Play" steps through the last 45 minutes in 5-minute
-   frames (each frame is its own tile layer, loaded only when Play is pressed). Refreshes every 5 minutes. */
+   Environmental Mesonet (Iowa State University). The latest scan shows first. "Last hour" plays 5-minute frames from
+   IEM's tile cache; "Last 3 hours" plays 10-minute frames from IEM's history service (a WMS that serves any past time).
+   Frames load only when a button is pressed, and a loop starts once its frames are in, so it plays smoothly. */
 const RADAR = (() => {
   const HOME = [37.05, -107.45], ZOOM = 7;   // a little west and south of Pagosa, where most storms come from
-  const OFFS = [45, 40, 35, 30, 25, 20, 15, 10, 5, 0];   // minutes before the latest scan
-  const tile = (m, stamp) => 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '') + '/{z}/{x}/{y}.png?t=' + stamp;
-  let map = null, layers = {}, playing = false, timer = null, frame = OFFS.length - 1, latest = null, stamp = 0;
+  const CACHE = m => 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '') + '/{z}/{x}/{y}.png';
+  const WMS = 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi';
+  const MODES = {
+    hour: { label: 'Last hour', step: 5, span: 55, ms: 500 },     // 12 frames from the tile cache
+    three: { label: 'Last 3 hours', step: 10, span: 180, ms: 380 }, // 19 frames from the history service
+    future: { label: 'Next 12 hours', step: 30, span: 720, ms: 450 }, // HRRR model's simulated radar, 30-minute frames
+  };
+  // Future cast: the HRRR computer model's simulated radar (runs every hour, up to 18 h ahead), as IEM tiles. Not a measurement.
+  const HRRR = f => 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F' + String(f).padStart(4, '0') + '-0/{z}/{x}/{y}.png';
+  let hrrrInit = null;   // when the model run started (UTC ms), from IEM's metadata
+  async function hrrrRun() {
+    try { const j = JSON.parse(await getText('https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_0000.json')); hrrrInit = Date.parse(j.model_init_utc) || null; }
+    catch (e) { hrrrInit = null; }
+    return hrrrInit;
+  }
+  const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
+  const whenF = t => (day(t) === day(Date.now()) ? '' : new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short' }).format(t) + ' ') + hm(t);
+  const ATTR = 'Radar: NWS NEXRAD via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>';
+  let map = null, latest = null, stamp = 0, live = null, frames = [], mode = null, timer = null, run = 0;
   const hm = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(t).toLowerCase();
-  const label = m => latest ? 'Radar ' + hm(latest - m * 6e4) + (m ? '' : ' · latest') : (m ? m + ' min before latest' : 'Latest radar');
   const loadCss = h => new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.append(l); });
   const loadJs = src => new Promise((res, rej) => { if (window.L) return res(); const x = document.createElement('script'); x.src = src; x.onload = res; x.onerror = () => rej(new Error('couldn’t load the map library')); document.head.append(x); });
-  function layer(m) {
-    if (!layers[m]) layers[m] = L.tileLayer(tile(m, stamp), { opacity: 0, maxNativeZoom: 10, maxZoom: 11, zIndex: 400, attribution: 'Radar: NWS NEXRAD via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>' }).addTo(map);
-    return layers[m];
+  const opts = { opacity: 0, maxNativeZoom: 10, maxZoom: 11, zIndex: 400, attribution: ATTR };
+  // one frame: m minutes before the latest scan. Cache tiles for the last hour, the history service further back.
+  function frameLayer(m, useWms) {
+    if (!useWms) return L.tileLayer(CACHE(m) + '?t=' + stamp, opts);
+    const t = new Date((latest || Math.floor((Date.now() - 6e5) / 3e5) * 3e5) - m * 6e4).toISOString().slice(0, 19) + 'Z';
+    return L.tileLayer.wms(WMS, { ...opts, layers: 'nexrad-n0q-wmst', format: 'image/png', transparent: true, time: t });
   }
-  function showFrame(i) {
-    frame = i;
-    OFFS.forEach((m, k) => { if (layers[m]) layers[m].setOpacity(k === i ? 0.72 : 0); });
-    layer(OFFS[i]).setOpacity(0.72);
-    $('rdTime').textContent = label(OFFS[i]);
+  const label = m => latest ? 'Radar ' + hm(latest - m * 6e4) + (m ? '' : ' · latest') : (m ? m + ' min before latest' : 'Latest radar');
+  function setButtons() {
+    for (const b of document.querySelectorAll('#radar [data-mode]')) {
+      const on = b.dataset.mode === mode;
+      b.textContent = (on ? '■ Stop' : '▶ ' + MODES[b.dataset.mode].label); b.setAttribute('aria-pressed', String(on));
+    }
   }
-  function stop() { playing = false; clearTimeout(timer); $('rdPlay').textContent = '▶ Play the last 45 minutes'; showFrame(OFFS.length - 1); }
-  function play() {
-    playing = true; $('rdPlay').textContent = '■ Stop';
-    OFFS.forEach(m => layer(m));   // start every frame loading
-    const step = i => { if (!playing) return; showFrame(i); timer = setTimeout(() => step(i === OFFS.length - 1 ? 0 : i + 1), i === OFFS.length - 1 ? 1800 : 550); };
+  function clearFrames() { clearTimeout(timer); for (const f of frames) map.removeLayer(f.layer); frames = []; }
+  function showLatest() {
+    mode = null; run++; clearFrames(); setButtons();
+    if (live) live.setOpacity(0.72);
+    $('rdTime').textContent = label(0); $('rdTime').classList.remove('fut');
+  }
+  const loaded = layer => new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; layer.once('load', fin); setTimeout(fin, 20000); });
+  async function play(key) {
+    if (mode === key) return showLatest();   // pressing the playing button stops it
+    const M = MODES[key], my = ++run;
+    clearFrames(); mode = key; setButtons();
+    if (key === 'future') {
+      $('rdNote').textContent = 'Finding the latest model run…';
+      const init = await hrrrRun();
+      if (my !== run) return;
+      if (!init) { $('rdNote').textContent = 'The forecast radar isn\'t available right now.'; mode = null; setButtons(); return; }
+      // model minutes from the first 15-minute step after now, every 30 min, up to 12 h ahead and the model's 18 h limit
+      const f0 = Math.ceil((Date.now() - init) / 9e5) * 15, out = [];
+      for (let f = Math.max(0, f0); f <= Math.min(1080, f0 + M.span); f += M.step) out.push(f);
+      frames = out.map(f => ({ fut: init + f * 6e4, layer: L.tileLayer(HRRR(f) + '?run=' + init, opts).addTo(map) }));
+    } else {
+      const mins = []; for (let m = M.span; m >= 0; m -= M.step) mins.push(m);
+      frames = mins.map(m => ({ m, layer: frameLayer(m, key === 'three' && m > 0).addTo(map) }));
+    }
+    let n = 0;
+    $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… 0 of ' + frames.length;
+    await Promise.all(frames.map(f => loaded(f.layer).then(() => { if (my === run) $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… ' + (++n) + ' of ' + frames.length; })));
+    if (my !== run) return;   // stopped or switched while loading
+    $('rdNote').textContent = key === 'future'
+      ? 'Next 12 hours from the HRRR model run of ' + hm(hrrrInit) + ', looping. A forecast, not a measurement.'
+      : M.label + ', looping. Drag to move; pinch or + / − to zoom.';
+    if (live) live.setOpacity(0);
+    const step = i => {
+      if (my !== run) return;
+      frames.forEach((f, k) => f.layer.setOpacity(k === i ? 0.72 : 0));
+      const f = frames[i];
+      $('rdTime').textContent = f.fut ? 'Forecast ' + whenF(f.fut) + ' · computer model' : label(f.m);
+      $('rdTime').classList.toggle('fut', !!f.fut);
+      const last = i === frames.length - 1;
+      timer = setTimeout(() => step(last ? 0 : i + 1), last ? 1800 : M.ms);
+    };
     step(0);
   }
   async function stampLatest() {   // when the mosaic's latest scan is from (best effort; the map works without it)
-    try { const j = JSON.parse(await getText('https://mesonet.agron.iastate.edu/json/tms.json')); const s = (j.services || []).find(x => x.id === 'ridge_uscomp_n0q' || x.id === 'nexrad-n0q'); latest = s && s.utc_valid ? Date.parse(s.utc_valid) : null; }
+    try { const j = JSON.parse(await getText('https://mesonet.agron.iastate.edu/json/tms.json')); const x = (j.services || []).find(v => v.id === 'ridge_uscomp_n0q'); latest = x && x.utc_valid ? Date.parse(x.utc_valid) : null; }
     catch (e) { latest = null; }
   }
-  async function refresh() {   // new tiles every 5 minutes: drop the old frames and show the latest again
+  async function refresh() {   // every 5 minutes: fresh latest scan; a running loop restarts with new frames
     stamp = Math.floor(Date.now() / 3e5);
     await stampLatest();
-    for (const m in layers) map.removeLayer(layers[m]);
-    layers = {};
-    if (playing) play(); else showFrame(OFFS.length - 1);
+    if (live) map.removeLayer(live);
+    live = L.tileLayer(CACHE(0) + '?t=' + stamp, { ...opts, opacity: mode ? 0 : 0.72 }).addTo(map);
+    if (mode) { const k = mode; mode = null; play(k); } else $('rdTime').textContent = label(0);
   }
   async function start() {
     try {
       $('rdNote').textContent = 'Loading the radar map…';
       await Promise.all([loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'), loadJs('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')]);
-      map = L.map('rmap', { center: HOME, zoom: ZOOM, minZoom: 5, maxZoom: 11, scrollWheelZoom: false, attributionControl: true });
+      map = L.map('rmap', { center: HOME, zoom: ZOOM, minZoom: 5, maxZoom: 11, scrollWheelZoom: false });
       L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 11, className: 'rm-base', attribution: 'USGS The National Map' }).addTo(map);
       for (const [n, la, lo, dir] of [['Pagosa Springs', 37.2695, -107.0098, 'right'], ['Wolf Creek Pass', 37.483, -106.802, 'right'], ['Durango', 37.2753, -107.8801, 'left']])
-        L.circleMarker([la, lo], { radius: n === 'Pagosa Springs' ? 6 : 4, color: '#14231f', weight: 2, fillColor: n === 'Pagosa Springs' ? '#f6c344' : '#fff', fillOpacity: 1, zIndexOffset: 1000 })
+        L.circleMarker([la, lo], { radius: n === 'Pagosa Springs' ? 6 : 4, color: '#14231f', weight: 2, fillColor: n === 'Pagosa Springs' ? '#f6c344' : '#fff', fillOpacity: 1 })
           .addTo(map).bindTooltip(n, { permanent: true, direction: dir, className: 'rm-town', offset: dir === 'left' ? [-6, 0] : [6, 0] });
       await refresh();
       $('rdNote').textContent = 'Drag to move; pinch or + / − to zoom.';
@@ -1837,12 +1893,12 @@ const RADAR = (() => {
     } catch (e) { $('rdNote').textContent = 'Radar map unavailable right now (' + (e.message || e) + '); use the NWS links below.'; }
   }
   function init() {
-    $('rdPlay').addEventListener('click', () => { if (!map) return; playing ? stop() : play(); });
+    for (const b of document.querySelectorAll('#radar [data-mode]')) b.addEventListener('click', () => { if (map) play(b.dataset.mode); });
     $('rdHome').addEventListener('click', () => { if (map) map.setView(HOME, ZOOM); });
     if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '300px' }).observe($('radar'));
     else start();
   }
-  return { init, _tile: tile, _offs: OFFS };
+  return { init };
 })();
 if (onPage('radar')) RADAR.init();
 

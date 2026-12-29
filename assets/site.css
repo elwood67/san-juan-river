@@ -381,3 +381,5 @@ header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 .rd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 #rmap .leaflet-tooltip.rm-town{background:rgba(255,255,255,.85);border:0;box-shadow:none;font:600 12px var(--body);color:#14231f;padding:1px 5px}
 #rmap .leaflet-tooltip.rm-town::before{display:none}
+.rd-time.fut{background:#f6c344;color:#14231f}
+.td-morebtn.rd-fut{border-color:var(--act)}

@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Pagosa Springs weather: Claude's AI forecast, the NWS 7-day, alerts, snow measured around town, Wolf Creek Pass road conditions from CDOT.">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<link rel="stylesheet" href="assets/site.css?v=20261228i">
+<link rel="stylesheet" href="assets/site.css?v=20261228j">
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -103,9 +103,11 @@
     <h2>Storm radar</h2>
     <div class="rd-wrap"><div id="rmap" role="region" aria-label="Radar map centered on Pagosa Springs; drag to move, pinch or use + and − to zoom"></div>
       <div class="rd-time" id="rdTime" aria-live="polite"></div></div>
-    <div class="rd-bar"><button type="button" class="td-morebtn" id="rdPlay">▶ Play the last 45 minutes</button>
+    <div class="rd-bar"><button type="button" class="td-morebtn" data-mode="hour" aria-pressed="false">▶ Last hour</button>
+      <button type="button" class="td-morebtn" data-mode="three" aria-pressed="false">▶ Last 3 hours</button>
+      <button type="button" class="td-morebtn rd-fut" data-mode="future" aria-pressed="false">▶ Next 12 hours</button>
       <button type="button" class="td-morebtn" id="rdHome">⌂ Back to Pagosa</button> <span class="cap" id="rdNote">Loads when you scroll here…</span></div>
-    <p class="cap">All the National Weather Service radars around us merged into one picture (Grand Junction, Albuquerque, Pueblo, Denver and more), every 5 minutes. Drag to see what's coming; most storms here arrive from the west and southwest. Colors show how hard it's raining or snowing: green light, yellow and red heavy. <b>Radar misses a lot of light snow around Pagosa:</b> the nearest radar is about 140 miles away on Grand Mesa, and its lowest beam passes about 26,000 feet over town, above most snow clouds. Treat a blank radar as "nothing big," not "nothing falling." Single-radar loops from the NWS: <a href="https://radar.weather.gov/ridge/standard/KGJX_loop.gif" target="_blank" rel="noopener">Grand Junction ↗</a> · <a href="https://radar.weather.gov/ridge/standard/KABX_loop.gif" target="_blank" rel="noopener">Albuquerque ↗</a> · <a href="https://radar.weather.gov/" target="_blank" rel="noopener">interactive radar on weather.gov ↗</a></p>
+    <p class="cap">All the National Weather Service radars around us merged into one picture (Grand Junction, Albuquerque, Pueblo, Denver and more), every 5 minutes. "Last 3 hours" is about 5 MB, so it's best on Wi-Fi. Drag to see what's coming; most storms here arrive from the west and southwest. Colors show how hard it's raining or snowing: green light, yellow and red heavy. <b>Radar misses a lot of light snow around Pagosa:</b> the nearest radar is about 140 miles away on Grand Mesa, and its lowest beam passes about 26,000 feet over town, above most snow clouds. Treat a blank radar as "nothing big," not "nothing falling." <b>"Next 12 hours" is a forecast, not radar:</b> it's the NWS's HRRR computer model drawing where it expects rain and snow, from its latest hourly run. It's good at "is a storm coming tonight" and often wrong on exact timing and placement, especially in the mountains. Single-radar loops from the NWS: <a href="https://radar.weather.gov/ridge/standard/KGJX_loop.gif" target="_blank" rel="noopener">Grand Junction ↗</a> · <a href="https://radar.weather.gov/ridge/standard/KABX_loop.gif" target="_blank" rel="noopener">Albuquerque ↗</a> · <a href="https://radar.weather.gov/" target="_blank" rel="noopener">interactive radar on weather.gov ↗</a></p>
   </section>
 
   <div class="foot">
@@ -118,8 +120,8 @@
   </div>
 </div>
 
-<script src="assets/site.js?v=20261228i"></script>
-<script src="assets/talk.js?v=20261228i"></script>
+<script src="assets/site.js?v=20261228j"></script>
+<script src="assets/talk.js?v=20261228j"></script>
 
 <!-- Visit counter (GoatCounter: no cookies) -->
 <script data-goatcounter="https://elwood67.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
