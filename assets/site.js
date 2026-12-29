@@ -2030,6 +2030,34 @@ if (onPage('radar')) RADAR.init();
   if ('IntersectionObserver' in window) new IntersectionObserver(es => { shown = es.some(e => e.isIntersecting); if (shown) load(); }, { rootMargin: '200px' }).observe($('cams'));
   else { shown = true; load(); }
   setInterval(() => { if (shown && !document.hidden) load(); }, 12e4);
+
+  // "Watch live": CDOT's live stream (HLS). Browsers that can't play HLS themselves get hls.js (cdnjs). Stops after 3 minutes.
+  const loadHls = () => window.Hls ? Promise.resolve() : new Promise((res, rej) => { const x = document.createElement('script'); x.src = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js'; x.onload = res; x.onerror = () => rej(new Error('couldn’t load the video player')); document.head.append(x); });
+  for (const fig of document.querySelectorAll('#cams figure[data-live]')) {
+    const btn = fig.querySelector('.cam-live'), link = fig.querySelector('a');
+    let video = null, hls = null, timer = null, note = null;
+    const say = t => { if (!note) { note = document.createElement('span'); note.className = 'cam-note'; fig.append(note); } note.textContent = t; };
+    const stop = msg => {
+      clearTimeout(timer); if (hls) { hls.destroy(); hls = null; }
+      if (video) { video.pause(); video.removeAttribute('src'); video.load(); video.remove(); video = null; }
+      link.hidden = false; btn.textContent = '▶ Watch live'; if (msg) say(msg); else if (note) { note.remove(); note = null; }
+    };
+    btn.addEventListener('click', async () => {
+      if (video) return stop();
+      video = document.createElement('video'); video.muted = true; video.playsInline = true; video.controls = true; video.autoplay = true;
+      video.setAttribute('aria-label', 'Live video: Wolf Creek Pass, 2.6 miles west of the ski area');
+      link.hidden = true; fig.insertBefore(video, link); btn.textContent = '■ Stop live'; say('Connecting to the live camera…');
+      try {
+        if (video.canPlayType('application/vnd.apple.mpegurl')) video.src = fig.dataset.live;
+        else { await loadHls(); if (!window.Hls.isSupported()) throw new Error('this browser can’t play the live video'); hls = new window.Hls(); hls.loadSource(fig.dataset.live); hls.attachMedia(video);
+          hls.on(window.Hls.Events.ERROR, (e, d) => { if (d.fatal) stop('The live camera isn’t answering right now; showing the latest picture.'); }); }
+        video.addEventListener('playing', () => say('Live from CDOT. Stops by itself after 3 minutes.'), { once: true });
+        video.addEventListener('error', () => stop('The live camera isn’t answering right now; showing the latest picture.'), { once: true });
+        video.play().catch(() => {});
+        timer = setTimeout(() => stop('Stopped after 3 minutes to save data. Tap Watch live to start it again.'), 18e4);
+      } catch (e) { stop((e.message || 'Couldn’t start the live video') + '; showing the latest picture.'); }
+    });
+  }
 })();
 
 
