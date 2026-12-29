@@ -424,3 +424,10 @@ header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 .td-morebtn.rd-cl[aria-pressed="true"]{background:var(--fg);color:var(--panel);border-style:solid;border-color:var(--fg)}
 .wx-radar{margin:6px 0 0;font-size:14px}
 .wx-radar b{color:var(--water)}
+/* Radar: loading box over the map while a loop's pictures download */
+.rd-load{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:700;display:flex;flex-direction:column;align-items:center;gap:7px;
+  min-width:220px;padding:14px 18px;border-radius:12px;background:rgba(12,20,36,.86);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);text-align:center;pointer-events:none}
+.rd-load b{font:700 15px var(--display)}
+.rd-load small{font-size:12px;opacity:.8}
+.rd-bar-o{display:block;width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
+.rd-bar-i{display:block;height:100%;width:0;background:#f6c344;transition:width .25s}

@@ -1956,16 +1956,24 @@ const RADAR = (() => {
     return L.tileLayer.wms(WMS, { ...opts, layers: 'nexrad-n0q-wmst', format: 'image/png', transparent: true, time: t });
   }
   const label = m => latest ? 'Radar ' + hm(latest - m * 6e4) + (m ? '' : ' · latest') : (m ? m + ' min before latest' : 'Latest radar');
-  function setButtons() {
+  function setButtons(loading) {
     for (const b of document.querySelectorAll('#radar [data-mode]')) {
       const on = b.dataset.mode === mode;
-      b.textContent = (on ? '■ Stop' : '▶ ' + MODES[b.dataset.mode].label); b.setAttribute('aria-pressed', String(on));
+      b.textContent = on ? (loading ? '⏳ Loading… (tap to cancel)' : '■ Stop') : '▶ ' + MODES[b.dataset.mode].label; b.setAttribute('aria-pressed', String(on));
     }
+  }
+  // the box in the middle of the map while a loop's pictures download
+  function loadBox(title, n, total) {
+    if (title == null) { $('rdLoad').hidden = true; return; }
+    $('rdLoadT').textContent = title;
+    $('rdLoadN').textContent = total ? n + ' of ' + total + ' pictures' : '';
+    $('rdLoadBar').style.width = total ? Math.round(n / total * 100) + '%' : '0';
+    $('rdLoad').hidden = false;
   }
   function clearFrames() { clearTimeout(timer); for (const f of frames) { map.removeLayer(f.layer); if (f.cloud) map.removeLayer(f.cloud); } frames = []; }
   const latestText = () => label(0) + (clouds && satLive ? satNote(satTimes[satTimes.length - 1]) : '');
   function showLatest() {
-    mode = null; run++; clearFrames(); setButtons();
+    mode = null; run++; clearFrames(); setButtons(); loadBox(null);
     if (live) live.setOpacity(0.72);
     if (satLive) satLive.setOpacity(clouds ? SAT_OP : 0);
     $('rdTime').textContent = latestText(); $('rdTime').classList.remove('fut');
@@ -1974,12 +1982,13 @@ const RADAR = (() => {
   async function play(key) {
     if (mode === key) return showLatest();   // pressing the playing button stops it
     const M = MODES[key], my = ++run;
-    clearFrames(); mode = key; setButtons();
+    clearFrames(); mode = key; setButtons(true);
+    loadBox('Loading the ' + M.label.toLowerCase() + '…', 0, 0);
     if (key === 'future') {
       $('rdNote').textContent = 'Finding the latest model run…';
       const init = await hrrrRun();
       if (my !== run) return;
-      if (!init) { $('rdNote').textContent = 'The forecast radar isn\'t available right now.'; mode = null; setButtons(); return; }
+      if (!init) { $('rdNote').textContent = 'The forecast radar isn\'t available right now.'; mode = null; setButtons(); loadBox(null); return; }
       // model minutes from the first 15-minute step after now, every 30 min, up to 12 h ahead and the model's 18 h limit
       const f0 = Math.ceil((Date.now() - init) / 9e5) * 15, out = [];
       for (let f = Math.max(0, f0); f <= Math.min(1080, f0 + M.span); f += M.step) out.push(f);
@@ -1990,9 +1999,15 @@ const RADAR = (() => {
       if (clouds && satTimes.length) for (const f of frames) { f.sat = nearestSat((latest || Date.now()) - f.m * 6e4); f.cloud = satLayer(f.sat).addTo(map); }
     }
     let n = 0;
-    $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… 0 of ' + frames.length;
-    await Promise.all(frames.map(f => Promise.all([loaded(f.layer), f.cloud ? loaded(f.cloud) : null]).then(() => { if (my === run) $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… ' + (++n) + ' of ' + frames.length; })));
+    const title = 'Loading the ' + M.label.toLowerCase() + '…';
+    $('rdNote').textContent = title + ' 0 of ' + frames.length;
+    loadBox(title, 0, frames.length);
+    await Promise.all(frames.map(f => Promise.all([loaded(f.layer), f.cloud ? loaded(f.cloud) : null]).then(() => {
+      if (my !== run) return;
+      n++; $('rdNote').textContent = title + ' ' + n + ' of ' + frames.length; loadBox(title, n, frames.length);
+    })));
     if (my !== run) return;   // stopped or switched while loading
+    loadBox(null); setButtons();
     $('rdNote').textContent = key === 'future'
       ? 'Next 12 hours from the HRRR model run of ' + hm(hrrrInit) + ', looping. A forecast, not a measurement.' + (clouds ? ' Clouds aren\'t forecast, so they\'re hidden in this loop.' : '')
       : M.label + ', looping. Drag to move; pinch or + / − to zoom.';
