@@ -1782,6 +1782,33 @@ const PB = (() => {
 })();
 if (onPage('powder')) PB.init();
 
+/* Storm radar: the NWS's own radar pictures (public domain). A still of the latest scan loads first (small, ~50 KB);
+   "Play the last hour" swaps in the animated loop (about 1-2 MB, so it only loads when asked). Refreshes every 5 minutes. */
+const RADAR = (() => {
+  const base = id => 'https://radar.weather.gov/ridge/standard/' + id;
+  let site = 'KGJX', loop = false, timer = null;
+  function show() {
+    const img = $('rdImg'), stamp = Math.floor(Date.now() / 3e5);   // new URL every 5 min so browsers don't reuse a stale picture
+    img.src = base(site + (loop ? '_loop.gif' : '_0.gif')) + '?t=' + stamp;
+    img.alt = 'National Weather Service radar, ' + (site === 'KGJX' ? 'Grand Junction' : 'Albuquerque') + (loop ? ', last hour animated' : ', latest scan');
+    $('rdPlay').textContent = loop ? '■ Show latest only' : '▶ Play the last hour';
+    $('rdNote').textContent = loop ? 'Loop loading… (about 1–2 MB)' : '';
+    for (const b of document.querySelectorAll('#rdPick button')) b.setAttribute('aria-pressed', String(b.dataset.r === site));
+  }
+  function init() {
+    const img = $('rdImg');
+    img.addEventListener('load', () => { $('rdNote').textContent = loop ? 'Last hour, looping.' : 'Latest scan.'; });
+    img.addEventListener('error', () => { $('rdNote').textContent = 'Radar picture unavailable right now; try the weather.gov link below.'; });
+    for (const b of document.querySelectorAll('#rdPick button')) b.addEventListener('click', () => { site = b.dataset.r; show(); });
+    $('rdPlay').addEventListener('click', () => { loop = !loop; show(); });
+    const start = () => { show(); if (!timer) timer = setInterval(() => { if (!document.hidden) show(); }, 3e5); };
+    if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '300px' }).observe($('radar'));
+    else start();
+  }
+  return { init };
+})();
+if (onPage('radar')) RADAR.init();
+
 
 function msToNext27(now) {
   const m = now.getMinutes() + now.getSeconds() / 60 + now.getMilliseconds() / 60000;

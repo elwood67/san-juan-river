@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Pagosa Springs weather: Claude's AI forecast, the NWS 7-day, alerts, snow measured around town, Wolf Creek Pass road conditions from CDOT.">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<link rel="stylesheet" href="assets/site.css?v=20261228g">
+<link rel="stylesheet" href="assets/site.css?v=20261228h">
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -99,6 +99,17 @@
     </div>
   </section>
 
+  <section class="card" id="radar">
+    <h2>Storm radar</h2>
+    <div class="fm-chips rd-pick" id="rdPick" role="group" aria-label="Which radar">
+      <button type="button" data-r="KGJX" aria-pressed="true">Grand Junction <small>covers Pagosa &amp; Wolf Creek</small></button>
+      <button type="button" data-r="KABX" aria-pressed="false">Albuquerque <small>storms from the south</small></button>
+    </div>
+    <div class="rd-box"><img id="rdImg" alt="National Weather Service radar image" width="600" height="550" loading="lazy" decoding="async"></div>
+    <div class="rd-bar"><button type="button" class="td-morebtn" id="rdPlay">▶ Play the last hour</button> <span class="cap" id="rdNote"></span></div>
+    <p class="cap">National Weather Service radar, updated every few minutes; colors show how hard it's raining or snowing (green light, yellow and red heavy). Pagosa Springs is near the bottom of the Grand Junction picture. That radar sits on Grand Mesa about 140 miles away; by the time its lowest beam reaches Pagosa it's around 26,000 feet up, above most snow clouds, so <b>light snow from low clouds often doesn't show up even while it's snowing in town</b>. Treat a blank radar as "nothing big," not "nothing falling." <a href="https://radar.weather.gov/" target="_blank" rel="noopener">Interactive radar on weather.gov ↗</a></p>
+  </section>
+
   <div class="foot">
     <div class="byline">Created by Dave Tuggle</div>
     <div>© 2026 Dave Tuggle. All rights reserved. River, forecast and snowpack data are public-domain US government data (USGS, NWS, NRCS).</div>
@@ -108,8 +119,8 @@
   </div>
 </div>
 
-<script src="assets/site.js?v=20261228g"></script>
-<script src="assets/talk.js?v=20261228g"></script>
+<script src="assets/site.js?v=20261228h"></script>
+<script src="assets/talk.js?v=20261228h"></script>
 
 <!-- Visit counter (GoatCounter: no cookies) -->
 <script data-goatcounter="https://elwood67.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

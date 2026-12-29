@@ -370,3 +370,11 @@ header.hero .sky .flow{animation:sky-flow linear infinite}
 header.hero .sky .cl{font:500 8.5px var(--body);fill:#dfe8ff;opacity:.55;letter-spacing:.04em}
 header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 @media (max-width:600px){header.hero .sky .cl{display:none}}
+
+/* Storm radar (Weather page) */
+.rd-pick button small{font-weight:500;color:var(--muted);margin-left:4px}
+.rd-pick button[aria-pressed="true"] small{color:inherit;opacity:.8}
+.rd-box{margin:10px 0 6px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;max-width:600px}
+.rd-box img{display:block;width:100%;height:auto;aspect-ratio:600/550}
+.rd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+@media (max-width:600px){.rd-pick button small{display:none}}
