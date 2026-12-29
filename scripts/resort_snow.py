@@ -43,8 +43,18 @@ SOURCES = {
     'Taos Ski Valley': [
         ('https://skinewmexico.com/snow-report/taos-ski-valley-snow-report', 'skinm', True),
     ],
+    # Vail Resorts pages carry their report as data inside the page; checked Dec 28 2026 (Breckenridge 21", Vail 29",
+    # Beaver Creek 25", Keystone 20"). These sites can take 20+ s to answer, so fetch() gives them 45 s.
+    'Breckenridge': [('https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx', 'vail', True)],
+    'Vail': [('https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx', 'vail', True)],
+    'Beaver Creek': [('https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx', 'vail', True)],
+    'Keystone': [('https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx', 'vail', True)],
+    # Not readable this way (Dec 28 2026): the Colorado Ski Country USA page and the other Colorado resorts' own pages fill
+    # their numbers in with JavaScript, Steamboat answers with a bot-blocker page, and Crested Butte's report address 404s.
+    # Those rows keep the station depth and the link to the resort's own report.
 }
 
+CSCUSA = 'https://www.coloradoski.com/resorts/'
 Q = r'(?:"|″|”|\'\'|\s?in(?:ches)?\b)'          # an inch mark after a number
 N = r'(\d{1,3})'
 MONTHS = {m: i + 1 for i, m in enumerate(['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'])}
@@ -52,8 +62,9 @@ DRY = '--dry' in sys.argv
 
 
 def fetch(url):
+    slow = any(d in url for d in ('vail.com', 'beavercreek.com', 'keystoneresort.com', 'breckenridge.com'))
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5'})
-    with urllib.request.urlopen(req, timeout=20) as r:
+    with urllib.request.urlopen(req, timeout=45 if slow else 20) as r:
         ctype = r.headers.get('Content-Type', '')
         raw = r.read(3_000_000)
     if 'pdf' in ctype or raw[:5] == b'%PDF-':
@@ -135,12 +146,38 @@ def read(text, style):
         if m:
             return {'base': int(m.group(1)), 'label': 'Base'}, m
         return None, None
+    if style == 'mid':
+        m = re.search(r'mid[- ]?(?:mt|mtn|mountain)\.?\s*(?:snow\s*)?depth\s*:?\s*' + N + r'\s*' + Q, text, re.I) or \
+            re.search(N + r'\s*' + Q + r'\s*mid[- ]?(?:mt|mtn|mountain)\.?\s*(?:snow\s*)?depth', text, re.I)
+        if m:
+            return {'base': int(m.group(1)), 'label': 'Midway'}, m
+        return None, None
+    if style == 'vail':   # Vail Resorts pages carry their report as JSON, e.g. "BaseDepth":{"Inches":"29",...}
+        m = re.search(r'"BaseDepth"\s*:\s*\{[^}]*?"Inches"\s*:\s*"?(\d{1,3})', text)
+        if m:
+            return {'base': int(m.group(1)), 'label': 'Base'}, m
+        return None, None
     if style == 'skinm':
         m = re.search(N + r'\s*inch(?:es)?\s*of\s*base\s*depth', text, re.I)
         if m:
             return {'base': int(m.group(1)), 'label': 'Base'}, m
         return None, None
     raise ValueError('unknown style ' + style)
+
+
+_cs = None
+def cscusa_block(name):
+    """The text of one resort's snow-report box on Colorado Ski Country USA's member-resorts page."""
+    global _cs
+    if _cs is None:
+        _cs = to_text(fetch(CSCUSA))
+        if DRY:
+            blocks = re.findall(r'([A-Z][A-Za-z\- ]{2,30}?) Snow Report (?:Today: [^ ]+ )?24hr ' + N + r'\s*' + Q + r' 48hr ' + N + r'\s*' + Q + r' Mid-Mt Depth\s*(\d{1,3})?', _cs)
+            print('  Colorado Ski Country USA page: ' + (f'{len(_cs):,} characters; resort boxes found: ' + '; '.join(f'{b[0]} = {b[3] or "blank"}"' for b in blocks) if blocks else 'no resort boxes found. Start: ' + _cs[:300]))
+    m = re.search(re.escape(name) + r'\s+Snow Report.{0,160}?Mid-Mt Depth\s*' + N + r'\s*' + Q, _cs)
+    if not m:
+        raise ValueError(f'no "{name}" box with a Mid-Mt Depth on the Colorado Ski Country page')
+    return m.group(0)
 
 
 def sane(v):
@@ -158,8 +195,27 @@ def main():
                 continue
             try:
                 real = url
-                text = to_text(fetch(real))
-                val, m = read(text, style)
+                page = '' if style == 'cscusa' else fetch(real)
+                text = page if style == 'vail' else to_text(page)
+                if style == 'auto':
+                    if DRY:
+                        print(f'  [NOT YET TRUSTED] {real}  (trying every style)  {len(page):,} bytes')
+                        for st in ('label_first', 'number_first', 'mid', 'vail'):
+                            v2, m2 = read(page if st == 'vail' else text, st)
+                            print(f'    {st}:', v2 if v2 else '-', ('  <- ' + around(page if st == 'vail' else text, m2, 70)) if m2 else '')
+                        for mm in list(re.finditer(r'depth[^.|]{0,30}?' + N + r'\s*' + Q + r'|' + N + r'\s*' + Q + r'[^.|]{0,20}?depth', text, re.I))[:4]:
+                            print('    "depth" seen:', around(text, mm, 50))
+                        # numbers filled in by JavaScript often sit in the page's own data: show where it mentions depth
+                        for mm in list(re.finditer(r'(?i)["\']?[a-z_]*(?:base|depth|snowdepth)[a-z_]*["\']?\s*[:=]\s*["\']?\d{1,3}', page))[:5]:
+                            print('    in page data:', page[max(0, mm.start() - 60):mm.end() + 60].replace('\n', ' '))
+                        if len(page) < 2000:
+                            print('    whole page (short, probably a redirect or block):', re.sub(r'\s+', ' ', page)[:300])
+                    continue
+                if style == 'cscusa':
+                    text = cscusa_block(url[7:])
+                val, m = read(text, 'mid' if style == 'cscusa' else style)
+                if style == 'cscusa' and val and val['base'] == 0:
+                    val, m = None, None   # the association page shows 0" when it has no report
                 iso, dtxt, dm = find_date(text)
                 if DRY:
                     print(f'  [{"trusted" if trusted else "NOT YET TRUSTED"}] {real}  ({style})')

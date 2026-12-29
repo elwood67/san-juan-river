@@ -27,7 +27,7 @@ jobs:
 
       - name: Resorts' own snow reports (for the Powder board; never stops the forecast)
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: |
           python3 -m pip install --quiet pypdf || echo "pypdf not installed; Telluride's PDF report will be skipped"
           python3 scripts/resort_snow.py
