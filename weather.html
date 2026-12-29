@@ -18,11 +18,19 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Pagosa Springs weather: Claude's AI forecast, the NWS 7-day, alerts, snow measured around town, Wolf Creek Pass road conditions from CDOT.">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
-<link rel="stylesheet" href="assets/site.css?v=20261228j">
+<link rel="stylesheet" href="assets/site.css?v=20261228k">
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pagosa Wx">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#f3efe6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1424" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 
@@ -54,6 +62,7 @@
   <div class="sec-head" id="sec-weather"><h2>The Weather</h2><span>Pagosa Springs forecast</span></div>
   <section class="card" id="weather">
     <h2>Pagosa weather</h2>
+    <div class="wx-now" id="wxNow" hidden></div>
     <div id="wxAlerts"></div>
     <div class="wx-ai" id="wxAi" hidden>
       <div class="eyebrow">Claude's call · AI estimate<span id="wxUpd"></span></div>
@@ -73,6 +82,7 @@
         <div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Snow in town</th><th>Next 24 h</th><th>Next 48 h</th></tr></thead><tbody id="wxCmp"></tbody></table></div>
       </details>
       <p class="cap" id="wxAiCap"></p>
+      <div class="wx-score" id="wxScore" hidden></div>
     </div>
     <div class="wx-road" id="wxRoad" hidden>
       <div class="eyebrow">Wolf Creek Pass road · US 160 · from CDOT, live</div>
@@ -84,6 +94,11 @@
       <div class="eyebrow" id="wxOtdH">On this day in Pagosa</div>
       <p id="wxOtdText"></p>
       <p class="cap">Written by Claude (AI) from the downtown weather station's daily records since 1906 and the USGS river gauge's since 1935. The facts and years are checked against those records before they go up.</p>
+    </div>
+    <div class="wx-hr" id="wxHourly" hidden>
+      <div class="eyebrow">Next 24 hours · hour by hour</div>
+      <div class="wx-hr-row" id="wxHrRow" role="list"></div>
+      <p class="cap" id="wxHrCap"></p>
     </div>
     <div class="wx-days" id="wxDays"><div class="pb-dim">Loading the National Weather Service forecast…</div></div>
     <details class="wx-det"><summary>NWS forecast in words</summary><div id="wxDet"></div></details>
@@ -97,6 +112,18 @@
       </details>
       <p class="cap" id="wxObsCap"></p>
     </div>
+  </section>
+
+  <section class="card" id="cams">
+    <h2>Road cameras</h2>
+    <div class="cam-grid">
+      <figure class="cam"><a href="https://cocam.carsprogram.org/Snapshots/160E16515CAM1RHS.flv.png" target="_blank" rel="noopener"><img data-src="https://cocam.carsprogram.org/Snapshots/160E16515CAM1RHS.flv.png" alt="CDOT camera: Wolf Creek Pass · 2.6 mi west of the ski area, looking east, westbound side" width="480" height="270" loading="lazy" decoding="async"></a><figcaption><b>Wolf Creek Pass · 2.6 mi west of the ski area</b><span>Looking east, westbound side</span></figcaption></figure>
+      <figure class="cam"><a href="https://cocam.carsprogram.org/Cellular/160E16820CAM1RHS.jpg" target="_blank" rel="noopener"><img data-src="https://cocam.carsprogram.org/Cellular/160E16820CAM1RHS.jpg" alt="CDOT camera: Wolf Creek Pass · ½ mi east of the ski area, looking east" width="480" height="270" loading="lazy" decoding="async"></a><figcaption><b>Wolf Creek Pass · ½ mi east of the ski area</b><span>Looking east</span></figcaption></figure>
+      <figure class="cam"><a href="https://cocam.carsprogram.org/Cellular/160W14310CAM1NEC.jpg" target="_blank" rel="noopener"><img data-src="https://cocam.carsprogram.org/Cellular/160W14310CAM1NEC.jpg" alt="CDOT camera: US 160 at 8th St, downtown, looking west" width="480" height="270" loading="lazy" decoding="async"></a><figcaption><b>US 160 at 8th St, downtown</b><span>Looking west</span></figcaption></figure>
+      <figure class="cam"><a href="https://cocam.carsprogram.org/Cellular/160W14250CAM1RHS-Roadway.jpg" target="_blank" rel="noopener"><img data-src="https://cocam.carsprogram.org/Cellular/160W14250CAM1RHS-Roadway.jpg" alt="CDOT camera: US 160 near Great West Ave, the roadway" width="480" height="270" loading="lazy" decoding="async"></a><figcaption><b>US 160 near Great West Ave</b><span>The roadway</span></figcaption></figure>
+      <figure class="cam"><a href="https://cocam.carsprogram.org/Cellular/160W14090CAM1NWC.jpg" target="_blank" rel="noopener"><img data-src="https://cocam.carsprogram.org/Cellular/160W14090CAM1NWC.jpg" alt="CDOT camera: US 160 at CR 600, west side of town, looking east" width="480" height="270" loading="lazy" decoding="async"></a><figcaption><b>US 160 at CR 600, west side of town</b><span>Looking east</span></figcaption></figure>
+    </div>
+    <p class="cap">Live Colorado Department of Transportation highway cameras, refreshed every few minutes while you're on this page; tap one for the full-size picture. At night they show headlights and little else. More cameras and chain-law notices on <a href="https://www.cotrip.org/" target="_blank" rel="noopener">COtrip ↗</a>.</p>
   </section>
 
   <section class="card" id="radar">
@@ -115,13 +142,14 @@
     <div>© 2026 Dave Tuggle. All rights reserved. River, forecast and snowpack data are public-domain US government data (USGS, NWS, NRCS).</div>
     <div>Weather: National Weather Service forecasts and station readings. Computer-model snow totals (HRRR, NWS model blend, European, GFS) from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> and summed into 24- and 48-hour totals here. Measured snow: <a href="https://www.cocorahs.org/" target="_blank" rel="noopener">CoCoRaHS</a> volunteers via <a href="https://www.rcc-acis.org/" target="_blank" rel="noopener">ACIS</a>; "on this day" records from the NWS co-op station Pagosa Springs 1SE via ACIS. "Claude's call" is written by Claude, an AI model made by Anthropic. Pagosa Talk posts are from visitors and locals, not checked for accuracy. Banner: skyline from Copernicus elevation data via Open-Meteo; weather from the Stevens Field (KPSO) station via the National Weather Service; stars from <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noopener">d3-celestial</a> (Olaf Frohn, BSD license; Hipparcos catalog).</div>
     <div>Readings: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS 09342500</a> (15-minute, provisional). Flood stages, crests and forecast: <a href="https://water.noaa.gov/gauges/PSPC2" target="_blank" rel="noopener">NWS PSPC2</a>. Normal-for-the-date range: <a href="https://waterdata.usgs.gov/monitoring-location/09342500/" target="_blank" rel="noopener">USGS daily statistics</a> and rating curve. Snowpack: <a href="https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/874:co:SNTL/CurrentWY,0/WTEQ::value,SNWD::value,PREC::value,TOBS::value,TMAX::value,TMIN::value,TAVG::value" target="_blank" rel="noopener">NRCS SNOTEL Wolf Creek Summit (874)</a>.</div>
-    <div>Radar map: NWS NEXRAD mosaic via the <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> (Iowa State University); base map USGS The National Map.</div>
+    <div>Road cameras: CDOT via COtrip. Radar map: NWS NEXRAD mosaic via the <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a> (Iowa State University); base map USGS The National Map.</div>
+    <div>Tip: put this site on your phone like an app. iPhone: Share → Add to Home Screen. Android: ⋮ menu → Add to Home screen.</div>
     <div id="footNote"></div>
   </div>
 </div>
 
-<script src="assets/site.js?v=20261228j"></script>
-<script src="assets/talk.js?v=20261228j"></script>
+<script src="assets/site.js?v=20261228k"></script>
+<script src="assets/talk.js?v=20261228k"></script>
 
 <!-- Visit counter (GoatCounter: no cookies) -->
 <script data-goatcounter="https://elwood67.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

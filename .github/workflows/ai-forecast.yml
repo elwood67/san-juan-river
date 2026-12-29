@@ -40,10 +40,16 @@ jobs:
           RUN_BY: ${{ github.event_name == 'schedule' && 'schedule' || inputs.who || 'manual' }}
         run: python3 scripts/ai_forecast.py
 
+      - name: Grade Claude's snow calls (scorecard for the Weather page; never stops the save)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 scripts/scorecard.py
+
       - name: Save it to the repo
         run: |
           git add ai-forecast.json ai-forecast-log.json
           if [ -f resort-snow.json ]; then git add resort-snow.json; fi
+          if [ -f scorecard.json ]; then git add scorecard.json; fi
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898341+github-actions[bot]@users.noreply.github.com"

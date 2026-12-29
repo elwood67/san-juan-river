@@ -383,3 +383,38 @@ header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 #rmap .leaflet-tooltip.rm-town::before{display:none}
 .rd-time.fut{background:#f6c344;color:#14231f}
 .td-morebtn.rd-fut{border-color:var(--act)}
+
+/* Right now (Weather page) */
+.wx-now{margin:2px 0 14px}
+.wn-main{display:flex;align-items:center;gap:14px;margin:2px 0 8px}
+.wn-t{font:700 54px/1 var(--display);letter-spacing:-.02em}
+.wn-d{font:700 19px/1.2 var(--display)}
+.wn-f{font-size:14px;color:var(--muted)}
+.wn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 12px;font-size:13.5px}
+.wn-grid div{display:flex;flex-direction:column}
+.wn-grid span{font:600 11px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.wn-grid b{font-weight:600}
+.wx-now .cap{margin-top:6px}
+/* Next 24 hours, hour by hour */
+.wx-hr{margin:6px 0 14px}
+.wx-hr-row{display:flex;gap:4px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.hr-c{flex:0 0 54px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:8px;background:color-mix(in srgb,var(--fg) 4%,transparent);position:relative;font-variant-numeric:tabular-nums}
+.hr-c.hr-day{margin-left:8px}
+.hr-c.hr-day::before{content:"";position:absolute;left:-7px;top:4px;bottom:4px;border-left:1px dashed var(--line)}
+.hr-wk{font:700 10.5px var(--mono);text-transform:uppercase;color:var(--accent);position:absolute;top:-2px;left:4px}
+.hr-h{font-size:12px;color:var(--muted);margin-top:6px}
+.hr-i{font-size:20px;line-height:1.1}
+.hr-t{font:700 16px var(--display)}
+.hr-p{font-size:11.5px;color:var(--water);min-height:15px;font-weight:600}
+.hr-p.hi{color:var(--fg);background:color-mix(in srgb,var(--water) 25%,transparent);border-radius:4px;padding:0 3px}
+.hr-w{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.wx-score{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.wx-score p{margin:4px 0}
+.wx-score tr.me td{font-weight:700}
+/* Road cameras (Weather page) */
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:8px 0 4px}
+.cam{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0b0f14}
+.cam img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#0b0f14}
+.cam figcaption{display:flex;flex-direction:column;padding:6px 9px;background:var(--panel);font-size:12.5px;line-height:1.3}
+.cam figcaption span{color:var(--muted);font-size:11.5px}
+@media (max-width:600px){.cam-grid{grid-template-columns:1fr 1fr;gap:6px}.cam figcaption{padding:5px 6px;font-size:11.5px}}

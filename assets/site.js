@@ -185,6 +185,7 @@ function renderMode() {
   const parts = [];
   if (mode === 'live') parts.push('<b>Live</b> from USGS and NWS' + (snap && snap.usgs && snap.usgs.source === 'nws' ? ' (readings from NWS while USGS is down)' : ''));
   else if (mode === 'none') parts.push('<b>No data yet</b>');
+  else if (mode === 'saved') parts.push('<b>Your last check</b>, while new readings load');
   else parts.push('Starting up…');
   if (snap && (snap.usgs || snap.nws)) parts.push('checked ' + ago(Math.max(snap.usgs ? snap.usgs.fetchedAt : 0, snap.nws ? snap.nws.fetchedAt : 0)));
   el.innerHTML = parts.join(' · ') + (modeNote ? '<br>' + modeNote : '');
@@ -472,14 +473,31 @@ function parseNwsObserved(j, days) {
   return { series, last: { t: last[0], stage: last[1], flow: last[2], qual: '' }, source: 'nws' };
 }
 
+// Only the River page's chart needs 14 days of 15-minute readings; every other page needs the latest few, so it asks USGS
+// for 2 days (a much smaller, faster reply).
+const USGS_URL = onPage('spark') ? SRC.usgs : SRC.usgs.replace('period=P14D', 'period=P2D');
+// The last check is saved on this device and shown the moment a page opens, then replaced when fresh readings arrive.
+const SNAP_KEY = 'prs-snap-' + (onPage('spark') ? '14d' : '2d');
+function saveSnap(x) { try { localStorage.setItem(SNAP_KEY, JSON.stringify(x)); } catch (e) { /* storage full or blocked: fine */ } }
+function loadSnap() {
+  try {
+    const x = JSON.parse(localStorage.getItem(SNAP_KEY) || 'null');
+    const at = x && Math.max(x.usgs ? x.usgs.fetchedAt : 0, x.nws ? x.nws.fetchedAt : 0);
+    return at && Date.now() - at < 6 * 36e5 ? x : null;   // older than 6 hours isn't worth showing
+  } catch (e) { return null; }
+}
+
 async function liveRefresh(manual) {
   if (busy) return;
   const before = snap && snap.usgs ? snap.usgs.last.t : null;
   busy = true; renderMode(); if (manual) feedback('Fetching from USGS and NWS…');
   const next = Object.assign({}, snap || {});
   const errs = {};
+  // start all three requests at once; they don't depend on each other
+  const pUsgs = getText(USGS_URL), pGauge = getText(SRC.gauge), pFc = getText(SRC.fcst);
+  for (const p of [pUsgs, pGauge, pFc]) p.catch(() => {});   // handled below; avoids "unhandled rejection" noise
   try {
-    next.usgs = Object.assign({ fetchedAt: Date.now(), source: 'usgs' }, parseUsgsRdb(await getText(SRC.usgs)));
+    next.usgs = Object.assign({ fetchedAt: Date.now(), source: 'usgs' }, parseUsgsRdb(await pUsgs));
   } catch (e) {
     try {
       const obs = parseNwsObserved(JSON.parse(await getText(NWS_OBS)), 14);
@@ -488,17 +506,17 @@ async function liveRefresh(manual) {
     } catch (e2) { errs.usgs = (e.message || String(e)) + '; the NWS backup failed too (' + (e2.message || e2) + ').'; }
   }
   try {
-    let gauge; try { gauge = JSON.parse(await getText(SRC.gauge)); } catch (e) { throw new Error(e.message && e.message.includes('HTTP') ? e.message : 'NWS gauge reply wasn’t usable'); }
+    let gauge; try { gauge = JSON.parse(await pGauge); } catch (e) { throw new Error(e.message && e.message.includes('HTTP') ? e.message : 'NWS gauge reply wasn’t usable'); }
     if (gauge.code && gauge.message) throw new Error('NWS said: ' + gauge.message);
     let fc = null, fErr = null;
-    try { fc = JSON.parse(await getText(SRC.fcst)); if (fc.code && fc.message) { fErr = fc.message; fc = null; } }
+    try { fc = JSON.parse(await pFc); if (fc.code && fc.message) { fErr = fc.message; fc = null; } }
     catch (e) { fErr = e.message || String(e); }
     next.nws = Object.assign({ fetchedAt: Date.now() }, parseNws(gauge, fc));
     if (fErr) errs.forecast = 'NWS forecast unavailable: ' + fErr;
   } catch (e) { errs.nws = e.message || String(e); }
   busy = false;
   errors = errs;
-  if (next.usgs || next.nws) { snap = next; mode = 'live'; } else mode = 'none';
+  if (next.usgs || next.nws) { snap = next; mode = 'live'; saveSnap(next); } else if (mode !== 'saved') mode = 'none';
   render();
   const got = next.usgs;
   if (!got) feedback('Couldn’t get readings right now; see the red notes below. Press Refresh to try again.');
@@ -1187,9 +1205,109 @@ function renderOtd(a) {
   $('wxOtdText').textContent = o.text;
 }
 
+// ---------- "Right now" (Stevens Field airport, KPSO) and the hour-by-hour forecast ----------
+const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const compass = deg => COMPASS[Math.round(((deg % 360) + 360) % 360 / 22.5) % 16];
+const hmLower = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(t).toLowerCase();
+// sunrise and sunset today: when the sun's center crosses -0.833 degrees (standard refraction), found minute by minute
+function sunTimes(now) {
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(now);
+  const t0 = [-7, -6].map(h => Date.parse(day + 'T00:00:00' + (h === -7 ? '-07:00' : '-06:00'))).find(t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t) === day && new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: '2-digit', hourCycle: 'h23' }).format(t) === '00');
+  let rise = null, set = null, a0 = SKY.sunAlt(t0) + 0.833;
+  for (let m = 1; m <= 1440; m++) {
+    const t = t0 + m * 6e4, a1 = SKY.sunAlt(t) + 0.833;
+    if ((a0 <= 0) !== (a1 <= 0)) { const x = t - 6e4 + 6e4 * a0 / (a0 - a1); if (a1 > 0) rise = x; else set = x; }   // interpolate within the minute
+    a0 = a1;
+  }
+  const r = x => x == null ? null : Math.round(x / 6e4) * 6e4;   // nearest minute, as almanacs give it
+  return { rise: r(rise), set: r(set) };
+}
+function renderNow(p) {
+  if (!onPage('wxNow')) return;
+  const box = $('wxNow'), V = q => q && typeof q.value === 'number' ? q.value : null;
+  const c = V(p && p.temperature);
+  if (!p || c == null) { box.hidden = true; return; }
+  const F = x => Math.round(x * 9 / 5 + 32), mph = k => Math.round(k / 1.609);
+  const feel = V(p.windChill) ?? V(p.heatIndex), ws = V(p.windSpeed), wg = V(p.windGust), wd = V(p.windDirection), rh = V(p.relativeHumidity), dp = V(p.dewpoint), vis = V(p.visibility);
+  const desc = SKY.describe(SKY.parseMetar(p.rawMessage));
+  const wind = ws == null ? '–' : ws < 2 ? 'Calm' : (wd != null ? compass(wd) + ' ' : '') + mph(ws) + ' mph' + (wg != null && mph(wg) > mph(ws) + 4 ? ', gusts ' + mph(wg) : '');
+  const sun = sunTimes(Date.now()), at = Date.parse(p.timestamp);
+  const item = (k, v) => '<div><span>' + k + '</span><b>' + v + '</b></div>';
+  box.innerHTML = '<div class="eyebrow">Right now in Pagosa</div><div class="wn-main"><div class="wn-t">' + F(c) + '°</div><div><div class="wn-d">' + wxEsc(desc) + '</div>' +
+    (feel != null && Math.abs(F(feel) - F(c)) >= 2 ? '<div class="wn-f">Feels like ' + F(feel) + '°</div>' : '') + '</div></div>' +
+    '<div class="wn-grid">' + item('Wind', wind) + (rh != null ? item('Humidity', Math.round(rh) + '%') : '') + (dp != null ? item('Dew point', F(dp) + '°') : '') +
+    (vis != null ? item('Visibility', Math.min(10, Math.round(vis / 1609)) + (vis >= 16000 ? '+' : '') + ' mi') : '') +
+    (sun.rise ? item('Sunrise', hmLower(sun.rise)) : '') + (sun.set ? item('Sunset', hmLower(sun.set)) : '') + '</div>' +
+    '<p class="cap">Stevens Field airport (KPSO), reported ' + hmLower(at) + '. The airport sits about 500 ft above downtown.</p>';
+  box.hidden = false;
+}
+document.addEventListener('kpso', e => renderNow(e.detail));
+function hrIcon(p) {
+  const f = p.shortForecast || '';
+  if (/thunder/i.test(f)) return '⛈️';
+  if (/snow|flurr|sleet|blizzard/i.test(f)) return '🌨️';
+  if (/rain|shower|drizzle/i.test(f)) return '🌧️';
+  if (/fog|haze|smoke/i.test(f)) return '🌫️';
+  if (/mostly cloudy|cloudy|overcast/i.test(f) && !/partly|mostly sunny|mostly clear/i.test(f)) return '☁️';
+  if (/partly|mostly sunny|mostly clear/i.test(f)) return p.isDaytime ? '⛅' : '☁️';
+  return p.isDaytime ? '☀️' : '🌙';
+}
+function renderHourly(j) {
+  const P = (j && j.properties && j.properties.periods || []).filter(p => Date.parse(p.endTime) > Date.now()).slice(0, 24);
+  if (!P.length) { $('wxHourly').hidden = true; return; }
+  const dayOf = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
+  const hr = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric' }).format(t).toLowerCase().replace(' ', '');
+  const wk = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short' }).format(t);
+  let lastDay = dayOf(Date.now());
+  $('wxHrRow').innerHTML = P.map((p, i) => {
+    const t = Date.parse(p.startTime), d = dayOf(t), newDay = d !== lastDay; lastDay = d;
+    const pop = p.probabilityOfPrecipitation && typeof p.probabilityOfPrecipitation.value === 'number' ? p.probabilityOfPrecipitation.value : 0;
+    const wind = (p.windSpeed || '').replace(/ mph/, '');
+    return '<div class="hr-c' + (newDay ? ' hr-day' : '') + '" role="listitem" title="' + wxEsc(p.shortForecast) + '">' +
+      (newDay ? '<span class="hr-wk">' + wk(t) + '</span>' : '') +
+      '<span class="hr-h">' + (i === 0 ? 'Now' : hr(t)) + '</span><span class="hr-i" aria-label="' + wxEsc(p.shortForecast) + '">' + hrIcon(p) + '</span>' +
+      '<span class="hr-t">' + p.temperature + '°</span>' +
+      '<span class="hr-p' + (pop >= 30 ? ' hi' : '') + '">' + (pop >= 10 ? pop + '%' : '') + '</span>' +
+      '<span class="hr-w">' + wxEsc((p.windDirection || '') + ' ' + wind) + '</span></div>';
+  }).join('');
+  const up = j.properties.updateTime || j.properties.updated;
+  $('wxHrCap').textContent = 'National Weather Service hourly forecast for downtown\'s grid square' + (up ? ', updated ' + hmLower(Date.parse(up)) : '') + '. Percent is the chance of rain or snow that hour; wind in mph. Swipe for more.';
+  $('wxHourly').hidden = false;
+}
+
+// Claude's track record: town snow calls graded against the volunteers' measurements (scripts/scorecard.py)
+function renderScore(j) {
+  const S = j && j.summary, c = S && S.Claude, D = (j && j.days) || [];
+  if (!c || !c.days) { $('wxScore').hidden = true; return; }
+  const md = d => fmtMon.format(Date.parse(d + 'T12:00:00Z')), inch = v => v == null ? '–' : (v > 0 && v < 0.1 ? 'trace' : (Math.round(v * 10) / 10) + '″');
+  const since = D.length ? md(D[0].date) : '';
+  let body;
+  if (!c.snow_days) {
+    body = '<p><b>' + c.days + ' morning' + (c.days === 1 ? '' : 's') + ' graded since ' + since + ', all dry, and Claude called every one of them dry.</b> ' +
+      'Dry days are the easy part; the real test is snow days, and this fills in with the next storm.</p>';
+  } else {
+    const order = Object.entries(S).filter(([, v]) => v.snow_days).sort((a, b) => b[1].close / b[1].snow_days - a[1].close / a[1].snow_days || a[1].avg_miss - b[1].avg_miss);
+    body = '<p><b>Claude was within an inch on ' + c.close + ' of ' + c.snow_days + ' snow day' + (c.snow_days === 1 ? '' : 's') + '</b> since ' + since +
+      (c.avg_miss != null ? ', off by ' + c.avg_miss + '″ on average' : '') + '. Every forecaster, same days:</p>' +
+      '<div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Forecaster</th><th>Within 1″</th><th>Avg miss</th><th>Dry days</th></tr></thead><tbody>' +
+      order.map(([k, v]) => '<tr' + (k === 'Claude' ? ' class="me"' : '') + '><td class="pb-name">' + wxEsc(k) + '</td><td>' + v.close + ' of ' + v.snow_days + '</td><td>' +
+        (v.avg_miss != null ? v.avg_miss + '″' : '–') + '</td><td>' + v.dry_days + '</td></tr>').join('') + '</tbody></table></div>';
+  }
+  const recent = D.slice(-10).reverse();
+  body += '<details><summary>Each morning</summary><div class="pb-wrap"><table class="pb"><thead><tr><th style="text-align:left">Morning of</th><th>Measured</th><th>Claude</th><th>NWS</th></tr></thead><tbody>' +
+    recent.map(d => '<tr><td class="pb-name">' + md(d.date) + '</td><td>' + inch(d.measured) + '</td><td>' + inch(d.calls.Claude) + '</td><td>' + inch(d.calls.NWS) + '</td></tr>').join('') +
+    '</tbody></table></div></details>' +
+    '<p class="cap">Each morning\'s new snow is the middle of the volunteer reports around town (at least ' + ((j.rules && j.rules.min_reports) || 3) + '), for the 24 hours to about 7 am, ' +
+    'graded against the 24-hour call made at about 4:45 am the morning before. A snow day is one where either was half an inch or more; "within 1″" means the call was within an inch of what fell.</p>';
+  $('wxScore').innerHTML = '<div class="eyebrow">Claude\'s track record · snow in town</div>' + body;
+  $('wxScore').hidden = false;
+}
+
 async function loadWx() {
   loadObs().catch(() => { $('wxObs').hidden = true; });
   const bust = '?t=' + Math.floor(Date.now() / 3e5);
+  if (onPage('wxHourly')) wxJson(WX.fc + '/hourly').then(renderHourly, () => { $('wxHourly').hidden = true; });
+  if (onPage('wxScore')) wxJson(WX.ai.replace('ai-forecast.json', 'scorecard.json') + bust).then(renderScore, () => { $('wxScore').hidden = true; });
   const [ai, fc, al] = await Promise.allSettled([wxJson(WX.ai + bust).catch(() => wxJson(WX.aiLocal + bust)), wxJson(WX.fc), wxJson(WX.alerts)]);
   renderWxAlerts(al.status === 'fulfilled' ? al.value : null);
   renderWxNws(fc.status === 'fulfilled' ? fc.value : null, fc.status === 'rejected' ? (fc.reason && fc.reason.message) : '');
@@ -1902,6 +2020,18 @@ const RADAR = (() => {
 })();
 if (onPage('radar')) RADAR.init();
 
+/* Road cameras: CDOT's public camera images. They load when the section comes into view, then refresh every 2 minutes
+   while it's on screen and the tab is visible (each picture is a fresh download, so no refreshing off-screen). */
+(function () {
+  if (!onPage('cams')) return;
+  const imgs = [...document.querySelectorAll('#cams img[data-src]')];
+  let shown = false;
+  const load = () => { const t = Math.floor(Date.now() / 12e4); for (const i of imgs) i.src = i.dataset.src + '?t=' + t; };
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { shown = es.some(e => e.isIntersecting); if (shown) load(); }, { rootMargin: '200px' }).observe($('cams'));
+  else { shown = true; load(); }
+  setInterval(() => { if (shown && !document.hidden) load(); }, 12e4);
+})();
+
 
 function msToNext27(now) {
   const m = now.getMinutes() + now.getSeconds() / 60 + now.getMilliseconds() / 60000;
@@ -2139,7 +2269,8 @@ const SKY = (() => {
       const f = ((await r.json()).features || []).map(x => x.properties).find(p => p && p.rawMessage);
       const at = f ? Date.parse(f.timestamp) : 0;
       obs = f && Date.now() - at < 2 * 36e5 ? Object.assign(parseMetar(f.rawMessage), { at }) : null;
-    } catch (e) { obs = null; }
+      document.dispatchEvent(new CustomEvent('kpso', { detail: obs ? f : null }));   // the Weather page's "Right now" box
+    } catch (e) { obs = null; document.dispatchEvent(new CustomEvent('kpso', { detail: null })); }
     draw();
   }
 
@@ -2281,6 +2412,8 @@ const SKY = (() => {
 })();
 
 (function boot() {
+  const saved = loadSnap();
+  if (saved) { snap = saved; mode = 'saved'; }
   render();
   liveRefresh();
   // New readings arrive about once an hour (USGS a bit after :10, NWS at :24), so refresh at :27.
