@@ -421,3 +421,6 @@ header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 .cam-live{font:600 11.5px var(--body);color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
 .cam video{display:block;width:100%;aspect-ratio:4/3;background:#000}
 .cam .cam-note{display:block;padding:4px 9px 6px;background:var(--panel);font-size:11.5px;color:var(--muted)}
+.td-morebtn.rd-cl[aria-pressed="true"]{background:var(--fg);color:var(--panel);border-style:solid;border-color:var(--fg)}
+.wx-radar{margin:6px 0 0;font-size:14px}
+.wx-radar b{color:var(--water)}

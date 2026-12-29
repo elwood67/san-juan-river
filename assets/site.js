@@ -1030,6 +1030,8 @@ function renderWxAi(a) {
   $('wxWhy').innerHTML = (a.why || []).map(w => '<li>' + wxEsc(w) + '</li>').join('');
   $('wxSum').textContent = a.summary || '';
   $('wxWatch').textContent = a.watch_for || '';
+  // what Claude saw on the radar and satellite pictures it was given this run
+  if (a.radar && a.radar_images) { $('wxRadar').innerHTML = '<b>On radar:</b> ' + wxEsc(a.radar); $('wxRadar').hidden = false; } else $('wxRadar').hidden = true;
   $('wxCmp').innerHTML = '<tr class="me"><td class="pb-name">Claude (best guess)</td><td>' + inch(a.snow.next24.best) + '″</td><td>' + inch(a.snow.next48.best) + '″</td></tr>' +
     Object.entries(a.sources || {}).map(([k, v]) => '<tr><td class="pb-name">' + wxEsc(k) + '</td><td>' + inch(v.snow24) + '″</td><td>' + inch(v.snow48) + '″</td></tr>').join('') +
     (w ? '<tr><th style="text-align:left;padding-top:14px">Snow at Wolf Creek</th><th></th><th></th></tr><tr class="me"><td class="pb-name">Claude (best guess)</td><td>' + inch(w.snow.next24.best) + '″</td><td>' + inch(w.snow.next48.best) + '″</td></tr>' +
@@ -1924,6 +1926,24 @@ const RADAR = (() => {
   const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
   const whenF = t => (day(t) === day(Date.now()) ? '' : new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short' }).format(t) + ' ') + hm(t);
   const ATTR = 'Radar: NWS NEXRAD via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>';
+  // Clouds: NOAA nowCOAST's GOES East & West infrared picture (grayscale, day and night, every 5 minutes, about 7 hours kept).
+  // Drawn under the radar. In the past loops each frame gets the cloud picture nearest its time; the future loop has none.
+  const SAT = 'https://nowcoast.noaa.gov/geoserver/satellite/wms', SAT_OP = 0.65;
+  const SAT_ATTR = 'Clouds: NOAA GOES via <a href="https://nowcoast.noaa.gov/" target="_blank" rel="noopener">nowCOAST</a>';
+  let clouds = false, satTimes = [], satLive = null;
+  try { clouds = localStorage.getItem('prs-clouds') === '1'; } catch (e) { /* no storage: off */ }
+  async function satList() {   // the satellite picture times NOAA has, oldest first (UTC ms)
+    try {
+      const x = await getText(SAT + '?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0');
+      const i = x.indexOf('<Name>goes_longwave_imagery</Name>'), m = i >= 0 && x.slice(i).match(/<Dimension name="time"[^>]*>([^<]*)<\/Dimension>/);
+      satTimes = m ? m[1].split(',').map(Date.parse).filter(Boolean).sort((a, b) => a - b) : [];
+    } catch (e) { satTimes = []; }
+    return satTimes;
+  }
+  const nearestSat = t => satTimes.reduce((b, x) => Math.abs(x - t) < Math.abs(b - t) ? x : b, satTimes[0]);
+  const satLayer = t => L.tileLayer.wms(SAT, { layers: 'goes_longwave_imagery', format: 'image/png', transparent: true, opacity: 0, zIndex: 300,
+    maxZoom: 11, attribution: SAT_ATTR, ...(t ? { time: new Date(t).toISOString().slice(0, 19) + 'Z' } : {}) });
+  const satNote = t => t ? ' · clouds ' + hm(t) : '';
   let map = null, latest = null, stamp = 0, live = null, frames = [], mode = null, timer = null, run = 0;
   const hm = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(t).toLowerCase();
   const loadCss = h => new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.append(l); });
@@ -1942,11 +1962,13 @@ const RADAR = (() => {
       b.textContent = (on ? '■ Stop' : '▶ ' + MODES[b.dataset.mode].label); b.setAttribute('aria-pressed', String(on));
     }
   }
-  function clearFrames() { clearTimeout(timer); for (const f of frames) map.removeLayer(f.layer); frames = []; }
+  function clearFrames() { clearTimeout(timer); for (const f of frames) { map.removeLayer(f.layer); if (f.cloud) map.removeLayer(f.cloud); } frames = []; }
+  const latestText = () => label(0) + (clouds && satLive ? satNote(satTimes[satTimes.length - 1]) : '');
   function showLatest() {
     mode = null; run++; clearFrames(); setButtons();
     if (live) live.setOpacity(0.72);
-    $('rdTime').textContent = label(0); $('rdTime').classList.remove('fut');
+    if (satLive) satLive.setOpacity(clouds ? SAT_OP : 0);
+    $('rdTime').textContent = latestText(); $('rdTime').classList.remove('fut');
   }
   const loaded = layer => new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; layer.once('load', fin); setTimeout(fin, 20000); });
   async function play(key) {
@@ -1965,20 +1987,22 @@ const RADAR = (() => {
     } else {
       const mins = []; for (let m = M.span; m >= 0; m -= M.step) mins.push(m);
       frames = mins.map(m => ({ m, layer: frameLayer(m, key === 'three' && m > 0).addTo(map) }));
+      if (clouds && satTimes.length) for (const f of frames) { f.sat = nearestSat((latest || Date.now()) - f.m * 6e4); f.cloud = satLayer(f.sat).addTo(map); }
     }
     let n = 0;
     $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… 0 of ' + frames.length;
-    await Promise.all(frames.map(f => loaded(f.layer).then(() => { if (my === run) $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… ' + (++n) + ' of ' + frames.length; })));
+    await Promise.all(frames.map(f => Promise.all([loaded(f.layer), f.cloud ? loaded(f.cloud) : null]).then(() => { if (my === run) $('rdNote').textContent = 'Loading ' + M.label.toLowerCase() + '… ' + (++n) + ' of ' + frames.length; })));
     if (my !== run) return;   // stopped or switched while loading
     $('rdNote').textContent = key === 'future'
-      ? 'Next 12 hours from the HRRR model run of ' + hm(hrrrInit) + ', looping. A forecast, not a measurement.'
+      ? 'Next 12 hours from the HRRR model run of ' + hm(hrrrInit) + ', looping. A forecast, not a measurement.' + (clouds ? ' Clouds aren\'t forecast, so they\'re hidden in this loop.' : '')
       : M.label + ', looping. Drag to move; pinch or + / − to zoom.';
     if (live) live.setOpacity(0);
+    if (satLive) satLive.setOpacity(0);
     const step = i => {
       if (my !== run) return;
-      frames.forEach((f, k) => f.layer.setOpacity(k === i ? 0.72 : 0));
+      frames.forEach((f, k) => { f.layer.setOpacity(k === i ? 0.72 : 0); if (f.cloud) f.cloud.setOpacity(k === i ? SAT_OP : 0); });
       const f = frames[i];
-      $('rdTime').textContent = f.fut ? 'Forecast ' + whenF(f.fut) + ' · computer model' : label(f.m);
+      $('rdTime').textContent = f.fut ? 'Forecast ' + whenF(f.fut) + ' · computer model' : label(f.m) + (f.cloud ? satNote(f.sat) : '');
       $('rdTime').classList.toggle('fut', !!f.fut);
       const last = i === frames.length - 1;
       timer = setTimeout(() => step(last ? 0 : i + 1), last ? 1800 : M.ms);
@@ -1994,7 +2018,23 @@ const RADAR = (() => {
     await stampLatest();
     if (live) map.removeLayer(live);
     live = L.tileLayer(CACHE(0) + '?t=' + stamp, { ...opts, opacity: mode ? 0 : 0.72 }).addTo(map);
-    if (mode) { const k = mode; mode = null; play(k); } else $('rdTime').textContent = label(0);
+    await refreshClouds();
+    if (mode) { const k = mode; mode = null; play(k); } else $('rdTime').textContent = latestText();
+  }
+  async function refreshClouds() {   // the latest cloud picture, when clouds are on
+    if (satLive) { map.removeLayer(satLive); satLive = null; }
+    if (!clouds) return;
+    await satList();
+    if (!satTimes.length) { $('rdNote').textContent = 'The cloud pictures aren\'t available right now.'; return; }
+    satLive = satLayer(satTimes[satTimes.length - 1]).addTo(map);
+    satLive.setOpacity(mode ? 0 : SAT_OP);
+  }
+  async function toggleClouds() {
+    clouds = !clouds;
+    try { localStorage.setItem('prs-clouds', clouds ? '1' : '0'); } catch (e) { /* fine */ }
+    $('rdClouds').setAttribute('aria-pressed', String(clouds)); $('rdClouds').textContent = clouds ? '☁ Clouds on' : '☁ Clouds';
+    await refreshClouds();
+    if (mode) { const k = mode; mode = null; play(k); } else $('rdTime').textContent = latestText();
   }
   async function start() {
     try {
@@ -2013,6 +2053,8 @@ const RADAR = (() => {
   function init() {
     for (const b of document.querySelectorAll('#radar [data-mode]')) b.addEventListener('click', () => { if (map) play(b.dataset.mode); });
     $('rdHome').addEventListener('click', () => { if (map) map.setView(HOME, ZOOM); });
+    $('rdClouds').setAttribute('aria-pressed', String(clouds)); $('rdClouds').textContent = clouds ? '☁ Clouds on' : '☁ Clouds';
+    $('rdClouds').addEventListener('click', () => { if (map) toggleClouds(); });
     if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '300px' }).observe($('radar'));
     else start();
   }
