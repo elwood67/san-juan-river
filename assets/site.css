@@ -233,6 +233,10 @@ table.pb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric
 .pb tr:last-child td{border-bottom:0}
 .pb td.pb-name{text-align:left;font-weight:600;white-space:normal;min-width:9em}
 .pb .pb-stn{display:block;font:400 11.5px/1.3 var(--body);color:var(--muted)}
+.pb .pb-res{display:block;font:500 12.5px/1.35 var(--body);color:var(--fg);margin-top:1px}
+.pb .pb-res b{font-weight:700}
+.pb .pb-res small{color:var(--muted);font-size:11px}
+.pb .pb-res i{color:var(--warn,var(--mod));font-style:normal}
 .pb td.pb-rank{color:var(--muted);font-family:var(--mono);font-size:12px;width:2em}
 .pb td.pb-fc{color:var(--water);font-weight:700}
 .pb tr.pb-top td{background:color-mix(in srgb,var(--water) 10%,var(--panel))}

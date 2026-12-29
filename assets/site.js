@@ -1637,6 +1637,26 @@ const PB = (() => {
   };
   const SORTS = [['depth', 'Deepest'], ['new24', 'New, 24 h'], ['new72', 'New, 3 days'], ['fc', 'Coming, 3 days'], ['fc7', 'Coming, 7 days']];
   let dayNames = [], rows = [], sortKey = 'depth', started = false, snotelDay = null, fcIssued = null;
+  // Resorts' own snow reports (base depth as the resort posts it), saved by scripts/resort_snow.py with each forecast run
+  let resortSnow = null;
+  const RS_URL = ['https://raw.githubusercontent.com/elwood67/san-juan-river/main/resort-snow.json', 'resort-snow.json'];
+  async function loadResortSnow() {
+    for (const u of RS_URL) {
+      try { const j = JSON.parse(await getText(u + '?t=' + Math.floor(Date.now() / 6e5))); if (j && j.resorts) { resortSnow = j; return; } } catch (e) { /* next source */ }
+    }
+  }
+  const MD = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  function resortLine(name) {
+    const j = resortSnow, r = j && j.resorts && j.resorts[name];
+    if (!r || typeof r.base !== 'number' || !(Date.now() - Date.parse(j.checked) < 36 * 36e5)) return '';
+    const rep = r.reported ? Date.parse(r.reported + 'Z') : null;   // the resort's own local date and time, read as-is; only the day is shown
+    const ageD = rep != null ? (Date.now() - 7 * 36e5 - rep) / 864e5 : null;
+    if (ageD != null && ageD > 7) return '';   // a report over a week old is likely last season's or a closed resort
+    const v = r.base + (typeof r.base_hi === 'number' && r.base_hi !== r.base ? '–' + r.base_hi : '') + '″';
+    const when = rep != null ? (ageD > 3 ? '<i>report from ' + MD.format(rep) + '</i>' : MD.format(rep)) : 'checked ' + new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(Date.parse(j.checked)).toLowerCase();
+    return '<span class="pb-res">Resort report: <b>' + v + '</b> ' + (r.label === 'Midway' ? 'midway' + (typeof r.summit === 'number' ? ', ' + r.summit + '″ summit' : '') : 'base') +
+      ' <small>· ' + when + '</small></span>';
+  }
   // "Weather" button: the NWS 7-day forecast for the ski area's own grid square, fetched the first time it's opened
   const wxOpen = new Set(), wxCache = {};
   function wxPanel(r) {
@@ -1707,7 +1727,7 @@ const PB = (() => {
     const midnight = iso => [-7, -6].map(h => Date.parse(iso + 'T00:00:00' + (h === -7 ? '-07:00' : '-06:00'))).find(t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: '2-digit', hourCycle: 'h23' }).format(t) === '00');
     const today = isoDay(now), edges = [now].concat([1, 2, 3, 4, 5, 6, 7].map(k => midnight(addDays(today, k))));
     dayNames = [0, 1, 2, 3, 4, 5, 6].map(k => k === 0 ? 'Today' : new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' }).format(Date.parse(addDays(today, k) + 'T12:00:00Z')));
-    const fcs = await Promise.allSettled(resorts.map(r => getText('https://api.weather.gov/gridpoints/' + GRID[r[0]]).then(t => JSON.parse(t).properties)));
+    const [fcs] = await Promise.all([Promise.allSettled(resorts.map(r => getText('https://api.weather.gov/gridpoints/' + GRID[r[0]]).then(t => JSON.parse(t).properties))), loadResortSnow()]);
     rows = resorts.map(([name, la, lo, trip, sname, km], i) => {
       const s = j.find(x => x.stationTriplet === trip), D = s && s.data.find(e => e.stationElement && e.stationElement.elementCode === 'SNWD');
       const vals = D ? D.values.filter(v => typeof v.value === 'number' && v.value >= 0) : [];
@@ -1739,7 +1759,7 @@ const PB = (() => {
     const val = r => r[sortKey] == null ? -Infinity : r[sortKey];
     const sorted = rows.slice().sort((a, b) => val(b) - val(a) || (b.depth || 0) - (a.depth || 0) || a.name.localeCompare(b.name));
     const top = sorted.length && val(sorted[0]) > 0 ? sorted[0] : null;
-    $('pbBody').innerHTML = sorted.map((r, i) => '<tr' + (r === top ? ' class="pb-top"' : '') + '><td class="pb-rank">' + (i + 1) + '</td><td class="pb-name">' + resortLink(r.name) +
+    $('pbBody').innerHTML = sorted.map((r, i) => '<tr' + (r === top ? ' class="pb-top"' : '') + '><td class="pb-rank">' + (i + 1) + '</td><td class="pb-name">' + resortLink(r.name) + resortLine(r.name) +
       '<span class="pb-stn">' + r.sname + ' · ' + r.km + ' km' + (r.km > 15 ? ' <i>(far, rough guide)</i>' : '') + '</span>' +
       '<button type="button" class="pb-wxb" data-n="' + r.name + '" aria-expanded="' + wxOpen.has(r.name) + '">' + (wxOpen.has(r.name) ? 'Hide weather' : 'Weather') + '</button></td>' +
       '<td>' + (r.depth == null ? '–' : r.depth + '″') + '</td><td>' + fmtNew(r.new24) + '</td><td>' + fmtNew(r.new72) + '</td><td class="pb-fc">' + fmtFc(r.fc) + '</td>' +
@@ -1944,20 +1964,20 @@ const SKY = (() => {
   const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function meteor() {
     if (!svg || still || document.hidden || !MOODS[host.dataset.sky] || !MOODS[host.dataset.sky].stars) return;
-    const x0 = 150 + Math.random() * 600, y0 = 10 + Math.random() * 40, len = 70 + Math.random() * 50, ang = (15 + Math.random() * 20) * Math.PI / 180;
+    const x0 = 150 + Math.random() * 600, y0 = 10 + Math.random() * 40, len = 70 + Math.random() * 50, ang = (15 + Math.random() * 20) * Math.PI / 180, dir = Math.random() < .35 ? -1 : 1;   // most fall left to right, some the other way
     const g = document.createElementNS(svgNS, 'line');
     g.setAttribute('stroke', '#fff'); g.setAttribute('stroke-width', '1.4'); g.setAttribute('stroke-linecap', 'round');
     svg.insertBefore(g, svg.querySelector('.ridge-far'));
     const t0 = performance.now(), T = 900;
     (function step(now) {
-      const p = Math.min(1, (now - t0) / T), hx = x0 + Math.cos(ang) * len * 2 * p, hy = y0 + Math.sin(ang) * len * 2 * p;
+      const p = Math.min(1, (now - t0) / T), hx = x0 + dir * Math.cos(ang) * len * 2 * p, hy = y0 + Math.sin(ang) * len * 2 * p;
       g.setAttribute('x1', hx.toFixed(1)); g.setAttribute('y1', hy.toFixed(1));
-      g.setAttribute('x2', (hx - Math.cos(ang) * len * Math.min(1, p * 3)).toFixed(1)); g.setAttribute('y2', (hy - Math.sin(ang) * len * Math.min(1, p * 3)).toFixed(1));
+      g.setAttribute('x2', (hx - dir * Math.cos(ang) * len * Math.min(1, p * 3)).toFixed(1)); g.setAttribute('y2', (hy - Math.sin(ang) * len * Math.min(1, p * 3)).toFixed(1));
       g.setAttribute('opacity', (p < .7 ? 1 : (1 - p) / .3).toFixed(2));
       if (p < 1) requestAnimationFrame(step); else g.remove();
     })(t0);
   }
-  (function nextMeteor() { setTimeout(() => { meteor(); nextMeteor(); }, 18000 + Math.random() * 40000); })();
+  (function nextMeteor() { setTimeout(() => { meteor(); nextMeteor(); }, 5000 + Math.random() * 12000); })();   // one every 5–17 s (about 11 s on average)
   // ---- live weather: latest report from the Pagosa Springs airport station (Stevens Field, KPSO), read from the raw METAR
   // because the summary fields are sometimes blank. Older than 2 hours = no weather effects, rather than old weather shown as now.
   let obs = null;
