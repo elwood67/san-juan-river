@@ -1,3 +1,5 @@
+// version tag of this file (from its ?v= link), reused for files it loads later, so phones fetch fresh copies together
+const SITE_V = (document.currentScript && new URL(document.currentScript.src, location.href).searchParams.get('v')) || '1';
 // Shared parsers: used verbatim inside the page and in the verification run.
 const SRC = {
   usgs: 'https://waterservices.usgs.gov/nwis/iv/?sites=09342500&parameterCd=00060,00065&period=P14D&format=rdb',
@@ -1798,7 +1800,7 @@ const SKY = (() => {
   const host = document.querySelector('header');
   if (!D || !host) return { draw() {}, river() {} };
   const svgNS = 'http://www.w3.org/2000/svg';
-  const W = 1000, Hh = 200;
+  const W = 1000, Hh = 300, MB = 92;   // banner drawing units; MB = height given to the mountains, the rest is sky
   const MOODS = {
     day:      { sky: ['#5f9fd3', '#a9d0ec', '#e4f1f8'], far: '#7d9db4', near: '#3f5f50', snow: '#f7fafc', ink: '#13222a', stars: 0 },
     glow:     { sky: ['#3b4f86', '#c9748a', '#f6b77e'], far: '#7a5f80', near: '#3a2f4a', snow: '#f7cdbd', ink: '#fff8f2', stars: 0 },
@@ -1835,7 +1837,7 @@ const SKY = (() => {
   PEAKS.forEach(pk => { const i = idxOf(pk.az); for (let j = -3; j <= 3; j++) { const k = i + j; if (k < 0 || k >= D.far.length) continue;
     const v = pk.ang - Math.abs(j) * 0.32; if (v > D.far[k]) { D.far[k] = v; D.h[k] = Math.max(D.h[k], pk.h - Math.abs(j) * 120); } } });
   const n = D.far.length, lo = Math.min(...D.near, ...D.far), hi = Math.max(...D.far, ...D.near);
-  const yOf = a => Hh - 6 - (a - lo) / (hi - lo) * (Hh * 0.46);
+  const yOf = a => Hh - 6 - (a - lo) / (hi - lo) * MB;
   const xOf = i => i / (n - 1) * W;
   const ridge = arr => 'M0 ' + Hh + ' ' + arr.map((a, i) => 'L' + xOf(i).toFixed(1) + ' ' + yOf(a).toFixed(1)).join(' ') + ' L' + W + ' ' + Hh + ' Z';
   function snowPath(line, k, f) {   // a band under the skyline wherever the ridge is above the snow line, deeper on the higher peaks
@@ -1851,18 +1853,60 @@ const SKY = (() => {
     D.near.forEach((a, i) => { const y = yOf(a); top.push(xOf(i).toFixed(1) + ' ' + y.toFixed(1)); bot.push(xOf(i).toFixed(1) + ' ' + (y + th).toFixed(1)); });
     return '<path d="M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z" fill="' + M.snow + '" opacity="' + (0.45 + 0.4 * f).toFixed(2) + '"/>';
   }
-  // Stars: a fixed pattern that turns with the real sky. Low in the north (this view), stars drift west to east (left to right)
-  // as the sky wheels around the North Star, about 6 degrees of bearing an hour, so it shifts between visits; they also twinkle.
-  const gmstH = t => (((18.697374558 + 24.06570982441908 * (t / 864e5 + 2440587.5 - 2451545.0)) % 24) + 24) % 24;
-  const PX_PER_DEG = W / (n - 1);
-  function stars(k, t) {
-    let s = 7, out = '';
-    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const shift = gmstH(t) * 6 * PX_PER_DEG;
-    for (let i = 0; i < 80; i++) {
-      const x = ((rnd() * W + shift) % W), y = rnd() * Hh * 0.62, big = rnd() < 0.15, r = big ? 1.6 : 0.9;
-      const o = (k * (0.35 + rnd() * 0.6)).toFixed(2), dur = (2.5 + rnd() * 4).toFixed(1), dl = (-rnd() * 6).toFixed(1);
-      out += '<circle class="tw" cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="' + r + '" fill="#fff" style="--o:' + o + ';opacity:' + o + ';animation-duration:' + dur + 's;animation-delay:' + dl + 's"/>';
+  // Real stars from a catalog (assets/stars.js, fetched only once it's dark), placed where they are from downtown Pagosa
+  // right now. Across: compass bearing, the same scale as the mountains, so they rise and set behind the real ridgeline and
+  // the North Star sits due north. Up: height above the horizon, squeezed to fit (the banner spans ~150 deg across but only
+  // has room for ~70 deg of height, so constellations come out about 4 times flatter than in the sky).
+  const ALT_TOP = 70, FAMOUS = new Set(['UMa', 'UMi', 'Cas', 'Cyg', 'Per', 'Leo', 'Gem', 'Ori', 'Lyr', 'Boo']);   // only the well-known ones get names
+  const skyY = alt => alt <= hi ? yOf(alt) : yOf(hi) - (alt - hi) / (ALT_TOP - hi) * (yOf(hi) - 4);
+  let starsReq = false;
+  function needStars() {
+    if (window.STARS || starsReq) return;
+    starsReq = true;
+    const sc = document.createElement('script'); sc.src = 'assets/stars.js?v=' + SITE_V; sc.onload = () => draw(); sc.onerror = () => { starsReq = false; };
+    document.head.appendChild(sc);
+  }
+  function starXY(ra, dec, lst, sl, cl) {
+    const r = Math.PI / 180, ha = (lst - ra) * r, sd = Math.sin(dec * r), cd = Math.cos(dec * r);
+    const alt = Math.asin(sl * sd + cl * cd * Math.cos(ha)) / r;
+    if (alt < 0 || alt > ALT_TOP) return null;
+    const az = (Math.atan2(-cd * Math.sin(ha), sd * cl - cd * sl * Math.cos(ha)) / r + 360) % 360;
+    const idx = ((az - D.az0) % 360 + 360) % 360 / D.step;
+    if (idx > n - 1) return null;
+    return [xOf(idx), skyY(alt)];
+  }
+  function stars(k, t, full) {
+    if (!window.STARS) { needStars(); return ''; }
+    const d = t / 864e5 + 2440587.5 - 2451545.0, lst = (((18.697374558 + 24.06570982441908 * d) % 24 + 24) % 24) * 15 - 107.0098;
+    const sl = Math.sin(37.2694 * Math.PI / 180), cl = Math.cos(37.2694 * Math.PI / 180);
+    let out = '';
+    if (full) for (const [id, name, segs] of window.STARS.lines) {   // stick figures and names, only at full dark
+      const seen = [];
+      for (const seg of segs) {
+        let prev = null;
+        for (const [ra, dec] of seg) {
+          const p = starXY(ra, dec, lst, sl, cl);
+          if (p && prev && Math.abs(p[0] - prev[0]) < 300)
+            out += '<line x1="' + prev[0].toFixed(1) + '" y1="' + prev[1].toFixed(1) + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#cfe0ff" stroke-width=".7" opacity="' + (0.22 * k).toFixed(2) + '"/>';
+          if (p) seen.push(p);
+          prev = p;
+        }
+      }
+      if (name && FAMOUS.has(id) && seen.length >= 4) {
+        const cx = seen.reduce((a, p) => a + p[0], 0) / seen.length, top = Math.min(...seen.map(p => p[1])) - 5, below = Math.max(...seen.map(p => p[1])) + 11;
+        const mid = seen.reduce((a, p) => a + p[1], 0) / seen.length;
+        const cy = top > 125 ? top : below > 125 && below < Hh - 60 ? below : mid > 125 && mid < Hh - 60 ? mid : 0;   // above the figure, else under it, else in its middle; never in the title area
+        if (cy) out += '<text class="cl" x="' + cx.toFixed(0) + '" y="' + cy.toFixed(0) + '" text-anchor="middle">' + name + '</text>';
+      }
+    }
+    for (const [ra, dec, mag, bv] of window.STARS.stars) {
+      const p = starXY(ra, dec, lst, sl, cl); if (!p) continue;
+      const r = Math.max(0.55, 2.1 - 0.33 * mag), o = Math.min(1, 1.15 - mag * 0.17) * k;
+      if (o < 0.08) continue;
+      const col = bv < 0 ? '#cfe0ff' : bv < 0.5 ? '#ffffff' : bv < 1 ? '#fff3dc' : '#ffd6a8';
+      const tw = mag < 3 ? ' class="tw" style="--o:' + o.toFixed(2) + ';animation-duration:' + (2.5 + (ra % 4)).toFixed(1) + 's;animation-delay:-' + (dec % 5 + 5).toFixed(1) + 's"' : '';
+      out += '<circle' + tw + ' cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r.toFixed(2) + '" fill="' + col + '" opacity="' + o.toFixed(2) + '"/>';
+      if (full && Math.abs(dec - 89.26) < 0.05) out += '<text class="cl ns" x="' + (p[0] + 6).toFixed(1) + '" y="' + (p[1] + 3).toFixed(1) + '">North Star</text>';
     }
     return out;
   }
@@ -1955,7 +1999,7 @@ const SKY = (() => {
   }
   function moonSvg(m, M, isDay) {
     if (m.alt < 1) return '';
-    const cx = 500 + 470 * Math.sin(m.az * Math.PI / 180), cy = 118 - Math.min(m.alt, 70) / 70 * 96, R = 9;
+    const cx = 500 + 470 * Math.sin(m.az * Math.PI / 180), cy = (Hh - 82) - Math.min(m.alt, 70) / 70 * (Hh - 104), R = 9;
     const k = m.lit, rx = Math.abs(1 - 2 * k) * R, right = m.waxing;   // lit limb on the right while waxing
     const limb = 'M' + cx + ' ' + (cy - R) + ' A' + R + ' ' + R + ' 0 0 ' + (right ? 1 : 0) + ' ' + cx + ' ' + (cy + R);
     const term = ' A' + rx.toFixed(2) + ' ' + R + ' 0 0 ' + ((k > 0.5) === right ? 1 : 0) + ' ' + cx + ' ' + (cy - R) + ' Z';
@@ -1987,7 +2031,7 @@ const SKY = (() => {
     const rnd = seeded(11), CC = { day: '#ffffff', glow: '#f2c2b6', twilight: '#5d6f9b', night: '#28354f' }[m], n = [0, 2, 4, 7, 9][o.rank];
     let out = o.rank >= 4 ? '<rect width="' + W + '" height="' + Hh + '" fill="' + (m === 'day' ? '#8f9aa6' : m === 'night' ? '#161f33' : '#4a5677') + '" opacity="' + (m === 'day' || m === 'night' ? 0.55 : 0.72) + '"/>' : '';
     for (let i = 0; i < n; i++) {
-      const x = rnd() * W, y = 62 + rnd() * 38, w = 60 + rnd() * (o.rank >= 3 ? 140 : 80);   // over the mountains, below the title
+      const x = rnd() * W, y = (Hh - 138) + rnd() * 38, w = 60 + rnd() * (o.rank >= 3 ? 140 : 80);   // over the mountains, below the title
       out += '<g class="cloud" opacity="' + (0.55 + rnd() * 0.35).toFixed(2) + '" style="animation-duration:' + (90 + rnd() * 90).toFixed(0) + 's;animation-delay:-' + (rnd() * 90).toFixed(0) + 's">' +
         [0, 0.3, 0.6].map((f, j) => '<ellipse cx="' + (x + f * w).toFixed(0) + '" cy="' + (y - (j === 1 ? 6 : 0)).toFixed(0) + '" rx="' + (w * (j === 1 ? 0.3 : 0.24)).toFixed(0) + '" ry="' + (w * 0.09 + 5).toFixed(0) + '" fill="' + CC + '"/>').join('') + '</g>';
     }
@@ -2054,7 +2098,7 @@ const SKY = (() => {
     const veil = obs ? [1, 1, 0.7, 0.3, 0][obs.rank] : 1, mo = moon(t);
     svg.innerHTML = '<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">' +
       M.sky.map((c, i) => '<stop offset="' + (i / (M.sky.length - 1)) + '" stop-color="' + c + '"/>').join('') + '</linearGradient></defs>' +
-      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars && veil ? stars(M.stars * veil, t) : '') +
+      '<rect width="' + W + '" height="' + Hh + '" fill="url(#skyG)"/>' + (M.stars && veil ? stars(M.stars * veil, t, m === 'night') : '') +
       (!obs || obs.rank < 4 ? moonSvg(mo, M, m === 'day') : '') + cloudsSvg(obs, m) +
       '<path class="ridge-far" d="' + ridge(D.far) + '" fill="' + M.far + '"/>' +
       (snowy ? '<path d="' + snowPath(line, k, snowNow ? snowNow.fresh : 0) + '" fill="' + M.snow + '" opacity="0.92"/>' : '') +
