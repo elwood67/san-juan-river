@@ -196,6 +196,9 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .pt-replying{font-size:13px;color:var(--muted)}
 .pt-dim{color:var(--muted);font-size:13.5px;padding:8px 0}
 .td-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:6px}
+@media (min-width:900px){.td-grid[style*="--cols"]{grid-template-columns:repeat(var(--cols),minmax(0,1fr))}}
+.td-morebtn{font:600 13.5px var(--body);color:var(--muted);background:none;border:1.5px dashed var(--line);border-radius:999px;padding:5px 11px;cursor:pointer}
+.td-morebtn:hover{color:var(--fg);border-color:var(--fg)}
 .td-pick{border:1px solid var(--line);border-top:3px solid var(--act);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
 .td-pick .n{font:700 17px/1.2 var(--display)}
 .td-pick .w{font-size:14.5px;line-height:1.4;flex:1}
@@ -310,7 +313,22 @@ a.brand{color:inherit;text-decoration:none}
 .hm-reports li:first-child{border-top:0}
 .hm-when{font-size:12.5px;color:var(--muted)}
 .hm-more{display:inline-block;margin-top:6px;font-weight:600}
-@media (max-width:600px){.pnav{flex-wrap:wrap;overflow:visible}}
+/* Phones: one swipeable menu row (fades on the right while more is off-screen), a one-line notice, flatter boxes */
+@media (max-width:600px){
+  .pnav{gap:5px}
+  .pnav a{font-size:13px;padding:5px 10px}
+  .pnav.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+  .safety summary{flex-wrap:nowrap;gap:8px;padding:7px 12px;font-size:13px}
+  .safety:not(.alert) #sfLead{display:none}
+  .sf-text{flex:1 1 auto;min-width:0;white-space:nowrap}
+  .card{padding:12px}
+  .wx-ai,.wx-otd,.wx-road{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:12px 0 0;margin-bottom:12px}
+  .wx-road{margin-top:12px}
+  .wx-otd{border-top:3px solid var(--act)}
+  .td-grid{gap:0}
+  .td-pick{border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;gap:3px}
+  .td-pick:first-child{border-top:3px solid var(--act)}
+}
 
 .td-season{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
 .td-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}

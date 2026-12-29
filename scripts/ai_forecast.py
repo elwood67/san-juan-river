@@ -390,8 +390,8 @@ If there is a WOLF CREEK PASS ROAD section, you may mention the pass road in a f
 CDOT reports it (for example "CDOT reports icy, snow-packed spots on the pass"). Don't predict road conditions, and never
 call the road safe, clear or fine unless CDOT's own words say so.
 
-WHAT'S GOOD TODAY: pick the three to five activities from the ACTIVITY LIST that suit today best in Pagosa, given the
-weather, snow, river and the time of year, for locals and visitors. Only pick things that really happen in Pagosa at this
+WHAT'S GOOD TODAY: pick the four to eight activities from the ACTIVITY LIST that suit today best in Pagosa, given the
+weather, snow, river and the time of year, for locals and visitors. Pick as many as genuinely fit today; don't pad the list. Only pick things that really happen in Pagosa at this
 time of year. Give each a short reason tied to today's conditions (at most 20 words). Never call the river, ice, roads or
 backcountry "safe", and don't give safety advice; say what conditions are like and let people decide. Use the activity
 names exactly as listed.
@@ -412,7 +412,7 @@ Reply with JSON only:
                 "confidence": "low" | "medium" | "high",
                 "summary": "<conditions for skiers over the next few days: new snow, cold, wind; at most 60 words>"},
  "on_this_day": "<one or two sentences, or null>",
- "picks": [{"activity": "<exact name from the ACTIVITY LIST>", "why": "<at most 20 words>"}, ... three to five]}
+ "picks": [{"activity": "<exact name from the ACTIVITY LIST>", "why": "<at most 20 words>"}, ... four to eight]}
 
 DATA:
 """
@@ -485,7 +485,7 @@ def check_wc(w, source, wc_table):
 
 def check_picks(picks, source):
     """Checks for "what's good today"; failing them drops only the picks."""
-    res = [(isinstance(picks, list) and 3 <= len(picks) <= 5 and all(isinstance(p, dict) for p in picks), 'picks: three to five')]
+    res = [(isinstance(picks, list) and 4 <= len(picks) <= 8 and all(isinstance(p, dict) for p in picks), 'picks: four to eight')]
     if not res[0][0]:
         return res
     names = [p.get('activity') for p in picks]

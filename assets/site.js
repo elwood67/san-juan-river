@@ -160,6 +160,7 @@ function render() {
       if (alert && !sf.dataset.userSet) sf.open = true;
     }
     const chip = $('chip');
+    chip.hidden = true;   // the banner badge shows only when the river is at action stage or above, or NWS forecasts it
     if (!n) { chip.textContent = 'Flood stages unavailable'; chip.style.color = 'var(--muted)'; }
     else {
       const pk = n.forecast && n.forecast.peak, fcat = pk && pk.t > Date.now() ? category(pk.stage, cats) : null;
@@ -168,7 +169,8 @@ function render() {
       if (!c) {
         chip.textContent = (fcat ? 'Below flood stage now' : 'Below flood stages' + (cats.action ? ' · ' + ft2(cats.action.stage - L.stage) + ' ft below action' : '')) + fNote;
         chip.style.color = fcat ? 'var(' + CAT_COLOR[fcat] + ')' : 'var(--ok)';
-      } else { chip.textContent = CAT_NAME[c] + ' now' + fNote; chip.style.color = 'var(' + CAT_COLOR[fcat && ['action','minor','moderate','major'].indexOf(fcat) > ['action','minor','moderate','major'].indexOf(c) ? fcat : c] + ')'; }
+        chip.hidden = !fcat;
+      } else { chip.hidden = false; chip.textContent = CAT_NAME[c] + ' now' + fNote; chip.style.color = 'var(' + CAT_COLOR[fcat && ['action','minor','moderate','major'].indexOf(fcat) > ['action','minor','moderate','major'].indexOf(c) ? fcat : c] + ')'; }
     }
   } else {
     SKY.river(null, null);
@@ -1095,6 +1097,15 @@ async function loadObs() {
   renderObs(summarizeObs(await r.json(), dates));
 }
 
+// Phone menu: one swipeable row. Keep the current page in view and fade the right edge while more pills are off-screen.
+(function () {
+  const nav = document.querySelector('.pnav'); if (!nav) return;
+  const cur = nav.querySelector('[aria-current="page"]');
+  const upd = () => nav.classList.toggle('more', nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2);
+  if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - nav.offsetLeft - 16);
+  nav.addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+})();
+
 // "What's good today": Claude's picks from the visitor center's activity list, written with each forecast run
 function renderPicks(a) {
   const P = a && Array.isArray(a.picks) ? a.picks : null;
@@ -1106,6 +1117,8 @@ function renderPicks(a) {
   renderSeason();
   if (!show) return;
   $('tdUpd').textContent = $('wxUpd').textContent || '';
+  const nP = P.length;   // even rows on wide screens: 4→4, 5→5, 6→3+3, 7→4+3, 8→4+4
+  $('tdGrid').style.setProperty('--cols', nP <= 5 ? nP : nP === 6 ? 3 : 4);
   $('tdGrid').innerHTML = P.map(p => '<div class="td-pick"><div class="n">' + wxEsc(p.activity) + '</div><div class="w">' + wxEsc(p.why) + '</div>' +
     (/^https:\/\/www\.visitpagosasprings\.com\//.test(p.link || '') ? '<a href="' + wxEsc(p.link) + '" target="_blank" rel="noopener">Find places ↗</a>' : '') + '</div>').join('');
 }
@@ -1131,7 +1144,7 @@ const SEASON = {
 const FEATURED = [
   { name: 'Riff Raff Brewing', url: 'https://www.riffraffbrewing.com/' },
 ];
-let todayPicks = [];
+let todayPicks = [], seasonOpen = false;
 function inSeason(month, flow) {
   return Object.entries(SEASON).filter(([n, [id, months, rule]]) =>
     months.includes(month) && !(rule === 'flow400' && !(flow != null && flow < 400)));
@@ -1143,9 +1156,15 @@ function renderSeason() {
   const list = inSeason(month, flow).filter(([n]) => !todayPicks.includes(n))
     .sort((a, b) => (a[1][1].length === 12) - (b[1][1].length === 12) || a[0].localeCompare(b[0]));   // seasonal ones first, then all-year
   $('tdSeason').hidden = !list.length && !FEATURED.length;
-  $('tdChips').innerHTML = FEATURED.filter(f => /^https:\/\//.test(f.url)).map(f => '<a class="td-chip td-feat" href="' + wxEsc(f.url) + '" target="_blank" rel="noopener">' +
-    wxEsc(f.name) + ' <small>Featured</small></a>').join('') + list.map(([n, [id, months, rule]]) => '<a class="td-chip" href="' + VP_LINK + id + '" target="_blank" rel="noopener">' + wxEsc(n) +
-    (rule === 'flow400' ? ' <small>(river ' + cfs(flow) + ' cfs)</small>' : '') + '</a>').join('');
+  const chips = FEATURED.filter(f => /^https:\/\//.test(f.url)).map(f => '<a class="td-chip td-feat" href="' + wxEsc(f.url) + '" target="_blank" rel="noopener">' +
+    wxEsc(f.name) + ' <small>Featured</small></a>').concat(list.map(([n, [id, months, rule]]) => '<a class="td-chip" href="' + VP_LINK + id + '" target="_blank" rel="noopener">' + wxEsc(n) +
+    (rule === 'flow400' ? ' <small>(river ' + cfs(flow) + ' cfs)</small>' : '') + '</a>'));
+  const SHOW = 8, extra = chips.length - SHOW;   // the first 8 (Featured first, then seasonal ones), the rest behind "More"
+  $('tdChips').innerHTML = extra > 1 && !seasonOpen
+    ? chips.slice(0, SHOW).join('') + '<button type="button" class="td-morebtn" id="tdMore">+ ' + extra + ' more</button>'
+    : chips.join('') + (extra > 1 ? '<button type="button" class="td-morebtn" id="tdMore">Show fewer</button>' : '');
+  const mb = document.getElementById('tdMore');
+  if (mb) mb.addEventListener('click', () => { seasonOpen = !seasonOpen; renderSeason(); });
   $('today').hidden = !list.length && !FEATURED.length && $('tdPicks').hidden;
 }
 
