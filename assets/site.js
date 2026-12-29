@@ -1902,14 +1902,26 @@ const PB = (() => {
 })();
 if (onPage('powder')) PB.init();
 
-/* Storm radar: a Leaflet map centered on Pagosa with the NWS NEXRAD mosaic (all nearby radars merged), from the Iowa
-   Environmental Mesonet (Iowa State University). The latest scan shows first. "Last hour" plays 5-minute frames from
-   IEM's tile cache; "Last 3 hours" plays 10-minute frames from IEM's history service (a WMS that serves any past time).
-   Frames load only when a button is pressed, and a loop starts once its frames are in, so it plays smoothly. */
+/* Storm radar: a Leaflet map centered on Pagosa with the NWS radar mosaic (all nearby radars merged) from NOAA nowCOAST.
+   The latest picture shows first. "Last hour" (5-minute frames) and "Last 3 hours" (10-minute frames) are single whole
+   pictures from nowCOAST's history; "Next 12 hours" is the HRRR model's simulated radar from Iowa State's tiles.
+   Frames load only when a button is pressed; a box shows progress, and the loop starts once its frames are in. */
 const RADAR = (() => {
   const HOME = [37.05, -107.45], ZOOM = 7;   // a little west and south of Pagosa, where most storms come from
-  const CACHE = m => 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/nexrad-n0q-900913' + (m ? '-m' + String(m).padStart(2, '0') + 'm' : '') + '/{z}/{x}/{y}.png';
-  const WMS = 'https://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0q-t.cgi';
+  // Radar: NOAA nowCOAST's NWS radar mosaic (WMS with about 8 hours of history, a picture every few minutes). It is fast and
+  // steady; Iowa State's radar service, used before Dec 29 2026, stalled and came back blank at times.
+  const NC_RADAR = 'https://nowcoast.noaa.gov/geoserver/observations/weather_radar/wms', NC_LAYER = 'base_reflectivity_mosaic';
+  let radarTimes = [];   // the radar picture times NOAA has, oldest first (UTC ms)
+  async function radarList() {
+    try {
+      const x = await getText(NC_RADAR + '?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0');
+      const i = x.indexOf('<Name>' + NC_LAYER + '</Name>'), m = i >= 0 && x.slice(i).match(/<Dimension name="time"[^>]*>([^<]*)<\/Dimension>/);
+      radarTimes = m ? m[1].split(',').map(Date.parse).filter(Boolean).sort((a, b) => a - b) : [];
+    } catch (e) { radarTimes = []; }
+    return radarTimes;
+  }
+  const nearestRadar = t => radarTimes.reduce((b, x) => Math.abs(x - t) < Math.abs(b - t) ? x : b, radarTimes[0]);
+  const isoZ = t => new Date(t).toISOString().slice(0, 19) + 'Z';
   const MODES = {
     hour: { label: 'Last hour', step: 5, span: 55, ms: 500 },     // 12 frames from the tile cache
     three: { label: 'Last 3 hours', step: 10, span: 180, ms: 380 }, // 19 frames from the history service
@@ -1925,7 +1937,8 @@ const RADAR = (() => {
   }
   const day = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
   const whenF = t => (day(t) === day(Date.now()) ? '' : new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short' }).format(t) + ' ') + hm(t);
-  const ATTR = 'Radar: NWS NEXRAD via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>';
+  const ATTR = 'Radar: NWS mosaic via <a href="https://nowcoast.noaa.gov/" target="_blank" rel="noopener">NOAA nowCOAST</a>';
+  const ATTR_F = 'Future radar: HRRR via <a href="https://mesonet.agron.iastate.edu/" target="_blank" rel="noopener">Iowa Environmental Mesonet</a>';
   // Clouds: NOAA nowCOAST's GOES East & West infrared picture (grayscale, day and night, every 5 minutes, about 7 hours kept).
   // Drawn under the radar. In the past loops each frame gets the cloud picture nearest its time; the future loop has none.
   const SAT = 'https://nowcoast.noaa.gov/geoserver/satellite/wms', SAT_OP = 0.65;
@@ -1941,21 +1954,28 @@ const RADAR = (() => {
     return satTimes;
   }
   const nearestSat = t => satTimes.reduce((b, x) => Math.abs(x - t) < Math.abs(b - t) ? x : b, satTimes[0]);
-  const satLayer = t => L.tileLayer.wms(SAT, { layers: 'goes_longwave_imagery', format: 'image/png', transparent: true, opacity: 0, zIndex: 300,
+  const satLayer = t => L.tileLayer.wms(SAT, { layers: 'goes_longwave_imagery', format: 'image/png', transparent: true, opacity: 0, pane: 'rdClouds',
     maxZoom: 11, attribution: SAT_ATTR, ...(t ? { time: new Date(t).toISOString().slice(0, 19) + 'Z' } : {}) });
+  // One whole picture of the map view (plus a margin) from a WMS service, instead of a dozen map pieces: far fewer requests,
+  // which Iowa State's and NOAA's servers handle better (they slow down bursts of hundreds of requests).
+  let cover = null;   // the area the loop's single pictures cover; panning outside it reloads the loop
+  function wmsPicture(base, layer, time, pane, attribution) {
+    const b = cover, crs = L.CRS.EPSG3857, sw = crs.project(b.getSouthWest()), ne = crs.project(b.getNorthEast());
+    const sz = map.getSize().multiplyBy(1.6), k = Math.min(1, 1600 / Math.max(sz.x, sz.y));   // the margin, capped at 1600 px
+    const url = base + '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&STYLES=&SRS=EPSG:3857&FORMAT=image/png&TRANSPARENT=true&LAYERS=' + layer +
+      '&BBOX=' + [sw.x, sw.y, ne.x, ne.y].map(v => v.toFixed(0)).join(',') + '&WIDTH=' + Math.round(sz.x * k) + '&HEIGHT=' + Math.round(sz.y * k) +
+      '&TIME=' + new Date(time).toISOString().slice(0, 19) + 'Z';
+    return L.imageOverlay(url, b, { opacity: 0, pane, interactive: false, attribution });
+  }
   const satNote = t => t ? ' · clouds ' + hm(t) : '';
   let map = null, latest = null, stamp = 0, live = null, frames = [], mode = null, timer = null, run = 0;
   const hm = t => new Intl.DateTimeFormat('en-US', { timeZone: DEN, hour: 'numeric', minute: '2-digit' }).format(t).toLowerCase();
   const loadCss = h => new Promise(r => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = r; l.onerror = r; document.head.append(l); });
   const loadJs = src => new Promise((res, rej) => { if (window.L) return res(); const x = document.createElement('script'); x.src = src; x.onload = res; x.onerror = () => rej(new Error('couldn’t load the map library')); document.head.append(x); });
-  const opts = { opacity: 0, maxNativeZoom: 10, maxZoom: 11, zIndex: 400, attribution: ATTR };
-  // one frame: m minutes before the latest scan. Cache tiles for the last hour, the history service further back.
-  function frameLayer(m, useWms) {
-    if (!useWms) return L.tileLayer(CACHE(m) + '?t=' + stamp, opts);
-    const t = new Date((latest || Math.floor((Date.now() - 6e5) / 3e5) * 3e5) - m * 6e4).toISOString().slice(0, 19) + 'Z';
-    return L.tileLayer.wms(WMS, { ...opts, layers: 'nexrad-n0q-wmst', format: 'image/png', transparent: true, time: t });
-  }
-  const label = m => latest ? 'Radar ' + hm(latest - m * 6e4) + (m ? '' : ' · latest') : (m ? m + ' min before latest' : 'Latest radar');
+  const opts = { opacity: 0, maxNativeZoom: 10, maxZoom: 11, pane: 'rdRadar', attribution: ATTR };
+  // one past frame: a single whole picture of the view at that radar time
+  const frameLayer = t => wmsPicture(NC_RADAR, NC_LAYER, t, 'rdRadar', ATTR);
+  const label = t => t ? 'Radar ' + hm(t) + (t === latest ? ' · latest' : '') : 'Latest radar';
   function setButtons(loading) {
     for (const b of document.querySelectorAll('#radar [data-mode]')) {
       const on = b.dataset.mode === mode;
@@ -1963,27 +1983,45 @@ const RADAR = (() => {
     }
   }
   // the box in the middle of the map while a loop's pictures download
-  function loadBox(title, n, total) {
+  function loadBox(title, n, total, pct, slow) {
     if (title == null) { $('rdLoad').hidden = true; return; }
     $('rdLoadT').textContent = title;
-    $('rdLoadN').textContent = total ? n + ' of ' + total + ' pictures' : '';
-    $('rdLoadBar').style.width = total ? Math.round(n / total * 100) + '%' : '0';
+    $('rdLoadN').textContent = total ? (pct || 0) + '% · ' + n + ' of ' + total + ' frames ready' : '';
+    $('rdLoadBar').style.width = (pct || 0) + '%';
+    $('rdLoadS').hidden = !slow;
     $('rdLoad').hidden = false;
   }
   function clearFrames() { clearTimeout(timer); for (const f of frames) { map.removeLayer(f.layer); if (f.cloud) map.removeLayer(f.cloud); } frames = []; }
-  const latestText = () => label(0) + (clouds && satLive ? satNote(satTimes[satTimes.length - 1]) : '');
+  const latestText = () => label(latest) + (clouds && satLive ? satNote(satTimes[satTimes.length - 1]) : '');
   function showLatest() {
     mode = null; run++; clearFrames(); setButtons(); loadBox(null);
     if (live) live.setOpacity(0.72);
     if (satLive) satLive.setOpacity(clouds ? SAT_OP : 0);
     $('rdTime').textContent = latestText(); $('rdTime').classList.remove('fut');
   }
-  const loaded = layer => new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; layer.once('load', fin); setTimeout(fin, 20000); });
+  // Progress of one layer, 0 to 1: map pieces done / started for a tiled layer, 0 or 1 for a single picture. Resolves when done
+  // (or after 45 s, so a stuck piece can't hold the loop forever).
+  function track(layer, onChange) {
+    const p = { frac: 0 };
+    p.done = new Promise(res => {
+      let started = 0, done = 0, over = false;
+      const fin = () => { if (!over) { over = true; p.frac = 1; onChange(); res(); } };
+      if (layer instanceof L.ImageOverlay) { layer.once('load error', fin); }
+      else {
+        layer.on('tileloadstart', () => { started++; });
+        layer.on('tileload tileerror', () => { done++; p.frac = started ? Math.min(0.99, done / started) : 0; onChange(); });
+        layer.once('load', fin);
+      }
+      setTimeout(fin, 45000);
+    });
+    return p;
+  }
   async function play(key) {
     if (mode === key) return showLatest();   // pressing the playing button stops it
     const M = MODES[key], my = ++run;
     clearFrames(); mode = key; setButtons(true);
     loadBox('Loading the ' + M.label.toLowerCase() + '…', 0, 0);
+    cover = map.getBounds().pad(0.3);
     if (key === 'future') {
       $('rdNote').textContent = 'Finding the latest model run…';
       const init = await hrrrRun();
@@ -1992,20 +2030,32 @@ const RADAR = (() => {
       // model minutes from the first 15-minute step after now, every 30 min, up to 12 h ahead and the model's 18 h limit
       const f0 = Math.ceil((Date.now() - init) / 9e5) * 15, out = [];
       for (let f = Math.max(0, f0); f <= Math.min(1080, f0 + M.span); f += M.step) out.push(f);
-      frames = out.map(f => ({ fut: init + f * 6e4, layer: L.tileLayer(HRRR(f) + '?run=' + init, opts).addTo(map) }));
+      frames = out.map(f => ({ fut: init + f * 6e4, layer: L.tileLayer(HRRR(f) + '?run=' + init, { ...opts, attribution: ATTR_F }).addTo(map) }));
     } else {
-      const mins = []; for (let m = M.span; m >= 0; m -= M.step) mins.push(m);
-      frames = mins.map(m => ({ m, layer: frameLayer(m, key === 'three' && m > 0).addTo(map) }));
-      if (clouds && satTimes.length) for (const f of frames) { f.sat = nearestSat((latest || Date.now()) - f.m * 6e4); f.cloud = satLayer(f.sat).addTo(map); }
-    }
-    let n = 0;
-    const title = 'Loading the ' + M.label.toLowerCase() + '…';
-    $('rdNote').textContent = title + ' 0 of ' + frames.length;
-    loadBox(title, 0, frames.length);
-    await Promise.all(frames.map(f => Promise.all([loaded(f.layer), f.cloud ? loaded(f.cloud) : null]).then(() => {
+      if (!radarTimes.length) await radarList();
       if (my !== run) return;
-      n++; $('rdNote').textContent = title + ' ' + n + ' of ' + frames.length; loadBox(title, n, frames.length);
-    })));
+      if (!radarTimes.length) { $('rdNote').textContent = 'The radar history isn\'t available right now.'; mode = null; setButtons(); loadBox(null); return; }
+      const end = radarTimes[radarTimes.length - 1], ts = [];
+      for (let m = M.span; m >= 0; m -= M.step) { const t = nearestRadar(end - m * 6e4); if (!ts.includes(t)) ts.push(t); }
+      frames = ts.map(t => ({ t, layer: frameLayer(t).addTo(map) }));
+      if (clouds && satTimes.length) for (const f of frames) { f.sat = nearestSat(f.t); f.cloud = wmsPicture(SAT, 'goes_longwave_imagery', f.sat, 'rdClouds', SAT_ATTR).addTo(map); }
+    }
+    const title = 'Loading the ' + M.label.toLowerCase() + '…', t0 = Date.now();
+    let slow = false, ready = 0;
+    const parts = [];
+    const update = () => {
+      if (my !== run) return;
+      const pct = parts.length ? Math.round(parts.reduce((a, p) => a + p.frac, 0) / parts.length * 100) : 0;
+      $('rdNote').textContent = title + ' ' + pct + '%';
+      loadBox(title, ready, frames.length, pct, slow);
+    };
+    const slowTimer = setTimeout(() => { slow = true; update(); }, 12000);
+    await Promise.all(frames.map(f => {
+      const ps = [track(f.layer, update)].concat(f.cloud ? [track(f.cloud, update)] : []);
+      parts.push(...ps);
+      return Promise.all(ps.map(p => p.done)).then(() => { ready++; update(); });
+    }).concat([Promise.resolve(update())]));
+    clearTimeout(slowTimer);
     if (my !== run) return;   // stopped or switched while loading
     loadBox(null); setButtons();
     $('rdNote').textContent = key === 'future'
@@ -2017,22 +2067,22 @@ const RADAR = (() => {
       if (my !== run) return;
       frames.forEach((f, k) => { f.layer.setOpacity(k === i ? 0.72 : 0); if (f.cloud) f.cloud.setOpacity(k === i ? SAT_OP : 0); });
       const f = frames[i];
-      $('rdTime').textContent = f.fut ? 'Forecast ' + whenF(f.fut) + ' · computer model' : label(f.m) + (f.cloud ? satNote(f.sat) : '');
+      $('rdTime').textContent = f.fut ? 'Forecast ' + whenF(f.fut) + ' · computer model' : label(f.t) + (f.cloud ? satNote(f.sat) : '');
       $('rdTime').classList.toggle('fut', !!f.fut);
       const last = i === frames.length - 1;
       timer = setTimeout(() => step(last ? 0 : i + 1), last ? 1800 : M.ms);
     };
     step(0);
   }
-  async function stampLatest() {   // when the mosaic's latest scan is from (best effort; the map works without it)
-    try { const j = JSON.parse(await getText('https://mesonet.agron.iastate.edu/json/tms.json')); const x = (j.services || []).find(v => v.id === 'ridge_uscomp_n0q'); latest = x && x.utc_valid ? Date.parse(x.utc_valid) : null; }
-    catch (e) { latest = null; }
+  async function stampLatest() {   // the newest radar picture NOAA has (best effort; without it the map shows NOAA's default, the newest)
+    await radarList();
+    latest = radarTimes.length ? radarTimes[radarTimes.length - 1] : null;
   }
   async function refresh() {   // every 5 minutes: fresh latest scan; a running loop restarts with new frames
     stamp = Math.floor(Date.now() / 3e5);
     await stampLatest();
     if (live) map.removeLayer(live);
-    live = L.tileLayer(CACHE(0) + '?t=' + stamp, { ...opts, opacity: mode ? 0 : 0.72 }).addTo(map);
+    live = L.tileLayer.wms(NC_RADAR, { ...opts, layers: NC_LAYER, format: 'image/png', transparent: true, opacity: mode ? 0 : 0.72, ...(latest ? { time: isoZ(latest) } : {}) }).addTo(map);
     await refreshClouds();
     if (mode) { const k = mode; mode = null; play(k); } else $('rdTime').textContent = latestText();
   }
@@ -2056,6 +2106,13 @@ const RADAR = (() => {
       $('rdNote').textContent = 'Loading the radar map…';
       await Promise.all([loadCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'), loadJs('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js')]);
       map = L.map('rmap', { center: HOME, zoom: ZOOM, minZoom: 5, maxZoom: 11, scrollWheelZoom: false });
+      // drawing order: base map, then clouds, then radar, then town markers
+      map.createPane('rdClouds').style.zIndex = 380; map.createPane('rdRadar').style.zIndex = 420;
+      map.getPane('rdClouds').style.pointerEvents = map.getPane('rdRadar').style.pointerEvents = 'none';
+      let moveT = null;   // a loop of whole pictures only covers the view it was made for; moving well outside it reloads the loop
+      map.on('moveend', () => { clearTimeout(moveT); moveT = setTimeout(() => {
+        if (mode && cover && frames.some(f => f.layer instanceof L.ImageOverlay || f.cloud) && !cover.contains(map.getBounds())) { const k = mode; mode = null; play(k); }
+      }, 700); });
       L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 11, className: 'rm-base', attribution: 'USGS The National Map' }).addTo(map);
       for (const [n, la, lo, dir] of [['Pagosa Springs', 37.2695, -107.0098, 'right'], ['Wolf Creek Pass', 37.483, -106.802, 'right'], ['Durango', 37.2753, -107.8801, 'left']])
         L.circleMarker([la, lo], { radius: n === 'Pagosa Springs' ? 6 : 4, color: '#14231f', weight: 2, fillColor: n === 'Pagosa Springs' ? '#f6c344' : '#fff', fillOpacity: 1 })

@@ -431,3 +431,4 @@ header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 .rd-load small{font-size:12px;opacity:.8}
 .rd-bar-o{display:block;width:180px;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
 .rd-bar-i{display:block;height:100%;width:0;background:#f6c344;transition:width .25s}
+.rd-load .rd-slow{color:#f6c344;opacity:1;max-width:220px}
