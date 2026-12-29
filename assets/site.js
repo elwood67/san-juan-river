@@ -44,7 +44,10 @@ function parseUsgsRdb(text) {
   if (!series.length) throw new Error('USGS returned no gauge-height values');
   series.sort((a, b) => a[0] - b[0]);
   const last = series[series.length - 1];
-  return { series: series.map(s => [s[0], s[1], s[2]]), last: { t: last[0], stage: last[1], flow: last[2], qual: last[3] } };
+  // USGS often posts the newest height before its flow; fall back to the newest flow from the last 3 h.
+  let flow = last[2];
+  if (flow == null) for (let i = series.length - 2; i >= 0 && last[0] - series[i][0] <= 3 * 3600e3; i--) if (series[i][2] != null) { flow = series[i][2]; break; }
+  return { series: series.map(s => [s[0], s[1], s[2]]), last: { t: last[0], stage: last[1], flow, qual: last[3] } };
 }
 
 function parseNws(gauge, fc) {

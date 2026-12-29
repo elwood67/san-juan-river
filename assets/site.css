@@ -3,7 +3,7 @@
   --bg:#f3efe6; --panel:#fffdf8; --fg:#1b2a2c; --muted:#5e6a66; --line:#ddd5c5;
   --sky1:#bcd3dc; --sky2:#e9eff0; --ridge:#7d958f; --ridge2:#a7b9b3; --town:#4a5f59; --bank:#8a7660;
   --water:#2f7d8f; --water2:#1d5b6c; --foam:#e6f4f4;
-  --accent:#d9663a;
+  --accent:#b04e28; --warn:#bf412c;
   --ok:#3c8c5a; --act:#c9a227; --minor:#e07b2e; --mod:#cf4b33; --major:#9b2f63; --hist:#506a86; --fc:#d9663a;
   --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
@@ -13,14 +13,14 @@
   --bg:#0c1424; --panel:#131f35; --fg:#e6edf6; --muted:#9aa8bd; --line:#24324b;
   --sky1:#0b1730; --sky2:#1a2a4a; --ridge:#1e2c45; --ridge2:#18243a; --town:#0d1628; --bank:#3d3328;
   --water:#2a7486; --water2:#164a57; --foam:#bfe3e6;
-  --accent:#f08a5d;
+  --accent:#f08a5d; --warn:#ec6b52;
   --ok:#5fb27e; --act:#e0bc45; --minor:#f0954f; --mod:#ec6b52; --major:#d16a9c; --hist:#8aa6c4; --fc:#f08a5d;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0c1424; --panel:#131f35; --fg:#e6edf6; --muted:#9aa8bd; --line:#24324b;
   --sky1:#0b1730; --sky2:#1a2a4a; --ridge:#1e2c45; --ridge2:#18243a; --town:#0d1628; --bank:#3d3328;
   --water:#2a7486; --water2:#164a57; --foam:#bfe3e6;
-  --accent:#f08a5d;
+  --accent:#f08a5d; --warn:#ec6b52;
   --ok:#5fb27e; --act:#e0bc45; --minor:#f0954f; --mod:#ec6b52; --major:#d16a9c; --hist:#8aa6c4; --fc:#f08a5d;
   color-scheme:dark}
 body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5}
@@ -80,7 +80,7 @@ button[disabled]{opacity:.5;cursor:progress}
 .fb{flex-basis:100%;font-size:13.5px;font-weight:600;min-height:1.2em}
 .errs{display:grid;gap:6px}
 .err{border:1.5px solid var(--mod);color:var(--fg);background:color-mix(in srgb,var(--mod) 10%,var(--panel));border-radius:8px;padding:8px 12px;font-size:13.5px}
-.err b{color:var(--mod)}
+.err b{color:var(--warn)}
 .scene{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--sky2)}
 #river{display:block;width:100%;height:clamp(340px,62vw,520px)}
 .legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 18px;font-size:13.5px;margin:0;padding:0;list-style:none}
@@ -128,7 +128,7 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .avy-badge span::before{content:"LEVEL "}
 .avy-txt{flex:1 1 260px;font-size:14.5px}
 .avy-where{font-weight:600;margin-bottom:3px}
-.avy-warn{color:var(--mod);font-weight:700;margin-bottom:3px}
+.avy-warn{color:var(--warn);font-weight:700;margin-bottom:3px}
 .avy-link{margin:12px 0 0;font-weight:600}
 .avy-link a{color:var(--water)}
 .pb-lead{margin:-2px 0 10px}
@@ -149,7 +149,7 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-ai summary{cursor:pointer;font-weight:600;color:var(--water)}
 .wx-ai tr.me td{font-weight:700;background:color-mix(in srgb,var(--water) 10%,var(--panel))}
 .wx-alert{border-left:4px solid var(--mod);background:color-mix(in srgb,var(--mod) 10%,var(--panel));padding:8px 12px;border-radius:6px;margin-bottom:10px}
-.wx-alert b{color:var(--mod)}
+.wx-alert b{color:var(--warn)}
 .wx-days{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
 .wx-day{border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13.5px}
 .wx-day .n{font-weight:700}
@@ -160,7 +160,7 @@ section h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0 0 
 .wx-det summary{cursor:pointer;font-weight:600;color:var(--water)}
 .wx-det p{margin:6px 0}
 .wx-day .w{color:var(--muted);font-size:12.5px}
-.wx-late-note{margin:6px 0 2px;padding:6px 10px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--mod);background:color-mix(in srgb,var(--mod) 12%,var(--panel))}
+.wx-late-note{margin:6px 0 2px;padding:6px 10px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--mod) 12%,var(--panel))}
 .wx-ai.wx-late{opacity:.85}
 .today h2{margin:2px 0 10px}
 .talk h2{margin:2px 0 10px}
