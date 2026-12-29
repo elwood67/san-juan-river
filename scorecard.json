@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T11:43+00:00",
+ "updated": "2026-12-29T16:34+00:00",
  "rules": {
   "snow_day": 0.5,
   "close": 1.0,
@@ -37,7 +37,7 @@
   {
    "date": "2026-12-27",
    "measured": 0.0,
-   "reports": 17,
+   "reports": 18,
    "calls": {
     "Claude": 0.0,
     "NWS": 0.0,
@@ -51,7 +51,7 @@
   {
    "date": "2026-12-28",
    "measured": 0.0,
-   "reports": 16,
+   "reports": 18,
    "calls": {
     "Claude": 0.0,
     "NWS": 0.0,
@@ -61,50 +61,64 @@
     "GFS": 0.0
    },
    "run": "2026-12-27T11:41:53Z"
+  },
+  {
+   "date": "2026-12-29",
+   "measured": 0.0,
+   "reports": 10,
+   "calls": {
+    "Claude": 0.0,
+    "NWS": 0.0,
+    "HRRR": 0.0,
+    "NWS model blend": 0.0,
+    "European": 0.0,
+    "GFS": 0.0
+   },
+   "run": "2026-12-28T11:41:41Z"
   }
  ],
  "summary": {
   "Claude": {
-   "days": 4,
+   "days": 5,
    "snow_days": 0,
    "close": 0,
    "avg_miss": null,
-   "dry_days": 4
+   "dry_days": 5
   },
   "NWS": {
-   "days": 4,
+   "days": 5,
    "snow_days": 0,
    "close": 0,
    "avg_miss": null,
-   "dry_days": 4
+   "dry_days": 5
   },
   "HRRR": {
-   "days": 4,
+   "days": 5,
    "snow_days": 0,
    "close": 0,
    "avg_miss": null,
-   "dry_days": 4
+   "dry_days": 5
   },
   "NWS model blend": {
-   "days": 4,
+   "days": 5,
    "snow_days": 0,
    "close": 0,
    "avg_miss": null,
-   "dry_days": 4
+   "dry_days": 5
   },
   "European": {
-   "days": 4,
+   "days": 5,
    "snow_days": 0,
    "close": 0,
    "avg_miss": null,
-   "dry_days": 4
+   "dry_days": 5
   },
   "GFS": {
-   "days": 4,
+   "days": 5,
    "snow_days": 0,
    "close": 0,
    "avg_miss": null,
-   "dry_days": 4
+   "dry_days": 5
   }
  }
 }
