@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-29T04:22+00:00",
+ "checked": "2026-12-29T11:41+00:00",
  "resorts": {
   "Wolf Creek": {
    "base": 44,
@@ -18,16 +18,16 @@
    "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2026-12-28T21:22",
-   "reported_text": "Monday, December 28, 2026 9:22 pm"
+   "reported": "2026-12-29T04:41",
+   "reported_text": "Tuesday, December 29, 2026 4:41 am"
   },
   "Red River": {
    "base": 20,
    "base_hi": 26,
    "label": "Base",
    "source": "https://www.redriverskiarea.com/winter/winter-mountain/snow-report/",
-   "reported": "2026-12-28T07:38",
-   "reported_text": "07:38 AM, December 28, 2026"
+   "reported": "2026-12-29T06:16",
+   "reported_text": "06:16 AM, December 29, 2026"
   },
   "Angel Fire": {
    "base": 30,
@@ -38,6 +38,38 @@
    "base": 32,
    "label": "Base",
    "source": "https://skinewmexico.com/snow-report/taos-ski-valley-snow-report",
+   "reported": "2026-12-28T00:00",
+   "reported_text": "December 28, 2026",
+   "date_only": true
+  },
+  "Breckenridge": {
+   "base": 21,
+   "label": "Base",
+   "source": "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-28T00:00",
+   "reported_text": "December 28, 2026",
+   "date_only": true
+  },
+  "Vail": {
+   "base": 29,
+   "label": "Base",
+   "source": "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-28T00:00",
+   "reported_text": "December 28, 2026",
+   "date_only": true
+  },
+  "Beaver Creek": {
+   "base": 25,
+   "label": "Base",
+   "source": "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-28T00:00",
+   "reported_text": "December 28, 2026",
+   "date_only": true
+  },
+  "Keystone": {
+   "base": 20,
+   "label": "Base",
+   "source": "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
    "reported": "2026-12-28T00:00",
    "reported_text": "December 28, 2026",
    "date_only": true

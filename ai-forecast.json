@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-29T04:22:41Z",
+  "generated": "2026-12-29T11:41:53Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-28T21:26:16+00:00",
-  "afd_issued": "2026-12-28T23:38:00+00:00",
-  "headline": "Dry and mild through New Year's Day, then weekend snow",
+  "nws_updated": "2026-12-29T10:41:58+00:00",
+  "afd_issued": "2026-12-29T11:37:00+00:00",
+  "headline": "Dry and mild through New Year's Day, then snow this weekend",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -19,12 +19,12 @@
   "confidence": "high",
   "why": [
     "Nothing is falling in town or upwind; Durango, Cortez, Farmington and Telluride all report clear skies.",
-    "Air in town is very dry, with a temperature of 21F and a dewpoint of 1F.",
-    "The NWS and all four models agree on zero snow for the next 48 hours.",
-    "Tuesday night's weak passing wave has little moisture; hourly precipitation chances in town stay at 5% or lower."
+    "The air is very dry: 19F with a 5F dewpoint in town, and an even wider gap at Telluride and Cortez.",
+    "The NWS, HRRR, model blend, European and GFS all show 0.0 inches through the next 48 hours.",
+    "Forecasters expect mostly virga from the passing trough, with any flurries early Wednesday isolated and limited to the mountains."
   ],
-  "summary": "Dry with cold nights and mild afternoons. Tuesday and Wednesday reach about 42, with lows near 16 tonight and 13 Tuesday night. Winds stay light. Thursday warms to 46 and New Year's Day to 50. Snow showers become likely late Friday night, and the NWS has 3 to 5 inches possible in town Saturday, plus 1 to 2 Saturday night. Snow levels and amounts are still uncertain, so weekend travel plans deserve another look later this week.",
-  "watch_for": "Watch the weekend storm's snow level, since warm air could cut into town totals while the mountains pick up much more.",
+  "summary": "Mostly sunny today with a high near 41 and light wind, then a cold night near 12. Wednesday reaches about 42, Thursday 46, and New Year's Day 50 with sunshine. Snow showers arrive after 11pm Friday. The NWS has around one inch possible Friday night, 3 to 5 inches Saturday and 1 to 2 inches Saturday night. It's a warm system, so snow levels and town totals are still uncertain. Weekend travelers should check back for updates.",
+  "watch_for": "Watch the snow level Saturday, since a warm storm could mean big differences between town and the mountains.",
   "sources": {
     "NWS forecast": {
       "snow24": 0.0,
@@ -52,9 +52,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "Dry midweek, with a promising storm for the weekend",
+    "headline": "No new snow through midweek; a strong storm is possible Saturday",
     "confidence": "high",
-    "summary": "No new snow through Wednesday, with SNOTEL depth holding near 44 inches. Highs run 20 Tuesday and 21 Wednesday, with southwest wind 10 to 15 mph and wind chills down to -5. Snow returns late Friday night; the NWS has 7 to 11 inches possible Saturday, with gusts as high as 50 mph.",
+    "summary": "Snow depth is holding at 44 inches at the summit station, with nothing new expected through Wednesday. Highs run near 20 today and 22 Wednesday, with wind chills as low as -4. Snow returns late Friday, and the NWS has 10 to 14 inches possible Saturday, with gusts as high as 55 mph.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -95,52 +95,52 @@
     }
   },
   "on_this_day": {
-    "date": "2026-12-28",
-    "label": "December 28",
-    "text": "December 28 has brought some big snows to Pagosa: 12.5 inches fell in 1931, and 10.9 inches in 2015. It has also been bitterly cold, reaching -25F in both 1916 and 1988.",
+    "date": "2026-12-29",
+    "label": "December 29",
+    "text": "The snowiest December 29 on record downtown brought 29 inches in 1936. The San Juan is running at 99 cfs this morning, well above the median of 52 cfs for the date.",
     "v": 2
   },
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "Cold nights and a dry, light-wind day make a warm soak especially inviting.",
+      "why": "A cold morning and a dry, mostly sunny afternoon near 41 make for a pleasant soak.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "No fresh snow, but Wolf Creek has a 44-inch depth at the SNOTEL and a partly sunny Tuesday.",
+      "why": "No fresh snow, but 44 inches on the ground at Wolf Creek summit and light to moderate wind.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
       "activity": "Snowshoeing",
-      "why": "Existing high-country snowpack and a dry, partly sunny day suit a mountain outing.",
+      "why": "Plenty of snow up high, with dry weather and only light to moderate wind.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
       "activity": "Cross Country Skiing",
-      "why": "Dry weather and established snow up high favor a tour; cold morning temperatures help keep snow firm.",
+      "why": "Dry weather and a cold start; the higher country holds the deeper snow.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=32"
     },
     {
       "activity": "Photography",
-      "why": "Partly sunny skies, snowy peaks and light wind in town offer good winter scenes.",
+      "why": "Clear early skies, mostly sunny daylight and snowy peaks.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
       "activity": "Wildlife Viewing",
-      "why": "Light wind and dry weather make for pleasant winter watching around the valley.",
+      "why": "Light wind and ten-mile visibility this morning help with spotting winter wildlife.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     },
     {
       "activity": "Galleries",
-      "why": "An easy indoor stop while the morning warms up from around 16.",
+      "why": "An easy indoor stop while the morning warms up from the teens.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
     }
   ],
   "now": {
-    "time": "2026-12-29T03:15:00+00:00",
-    "temp_f": 21,
-    "dewpoint_f": 1,
+    "time": "2026-12-29T10:55:00+00:00",
+    "temp_f": 19,
+    "dewpoint_f": 5,
     "text": ""
   }
 }
