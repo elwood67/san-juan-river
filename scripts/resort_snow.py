@@ -19,7 +19,6 @@ from datetime import datetime, timezone
 
 OUT = 'resort-snow.json'
 UA = 'PagosaRiverWeatherSnow/1.0 (+https://elwood67.github.io/san-juan-river/; snow report reader, 3 times a day)'
-SKINM = 'https://skinewmexico.com/snow-report'
 
 # name on the page: list of (url, style, trusted). Styles are defined in read() below.
 SOURCES = {
@@ -31,22 +30,18 @@ SOURCES = {
         ('https://www.purgatory.ski/snow-report', 'number_first', True),
     ],
     'Telluride': [
-        ('https://tellurideskiresort.com/snow-report-pdf', 'label_first', True),
-        ('https://tellurideskiresort.com/snow-report/', 'label_first', False),
+        ('https://tellurideskiresort.com/snow-report-pdf', 'label_first', True),   # a PDF: needs pypdf (pip install pypdf)
     ],
     'Red River': [
         ('https://www.redriverskiarea.com/winter/winter-mountain/snow-report/', 'label_first', True),
-        ('skinm:red-river', 'skinm', True),
+        ('https://skinewmexico.com/snow-report/red-river-ski', 'skinm', True),
     ],
     'Angel Fire': [
-        ('skinm:angel-fire', 'skinm', True),
-        ('https://www.angelfireresort.com/snow-report', 'label_first', False),
-        ('https://www.angelfireresort.com/the-mountain/snow-report', 'label_first', False),
+        ('https://www.angelfireresort.com/snow-report', 'label_first', True),   # checked Dec 28 2026: 30" matched the resort's page
+        ('https://www.angelfireresort.com/the-mountain/snow-report', 'label_first', True),
     ],
     'Taos Ski Valley': [
-        ('skinm:taos', 'skinm', True),
-        ('https://www.skitaos.com/snow-report', 'label_first', False),
-        ('https://www.skitaos.com/conditions', 'label_first', False),
+        ('https://skinewmexico.com/snow-report/taos-ski-valley-snow-report', 'skinm', True),
     ],
 }
 
@@ -62,7 +57,12 @@ def fetch(url):
         ctype = r.headers.get('Content-Type', '')
         raw = r.read(3_000_000)
     if 'pdf' in ctype or raw[:5] == b'%PDF-':
-        raise ValueError('the page is a PDF, which this reader can\'t open yet')
+        try:
+            import io, pypdf
+        except ImportError:
+            raise ValueError('the page is a PDF; install the PDF reader with: python -m pip install pypdf')
+        pdf = pypdf.PdfReader(io.BytesIO(raw))
+        return html.escape(' '.join((pg.extract_text() or '') for pg in pdf.pages[:3]))   # escaped so to_text() reads it as plain text
     return raw.decode('utf-8', 'replace')
 
 
@@ -143,21 +143,6 @@ def read(text, style):
     raise ValueError('unknown style ' + style)
 
 
-_skinm_links = None
-def skinm_url(key):
-    """Ski New Mexico page for a resort: found from the links on its snow-report index page."""
-    global _skinm_links
-    if _skinm_links is None:
-        idx = fetch(SKINM)
-        _skinm_links = sorted(set(re.findall(r'href=["\'](?:https?://(?:www\.)?skinewmexico\.com)?(/snow-report/[a-z0-9-]+)/?["\']', idx, re.I)))
-        if DRY:
-            print('  Ski New Mexico report pages found:', ', '.join(_skinm_links) or 'none')
-    hits = [l for l in _skinm_links if key in l.lower()]
-    if not hits:
-        raise ValueError('no Ski New Mexico page with "' + key + '" in its address')
-    return 'https://skinewmexico.com' + hits[0]
-
-
 def sane(v):
     return v['base'] is not None and 0 <= v['base'] <= 300 and (v.get('base_hi') is None or v['base'] <= v['base_hi'] <= 300)
 
@@ -172,7 +157,7 @@ def main():
             if not DRY and not trusted:
                 continue
             try:
-                real = skinm_url(url[6:]) if url.startswith('skinm:') else url
+                real = url
                 text = to_text(fetch(real))
                 val, m = read(text, style)
                 iso, dtxt, dm = find_date(text)

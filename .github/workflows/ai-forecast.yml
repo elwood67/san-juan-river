@@ -25,6 +25,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Resorts' own snow reports (for the Powder board; never stops the forecast)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python3 -m pip install --quiet pypdf || echo "pypdf not installed; Telluride's PDF report will be skipped"
+          python3 scripts/resort_snow.py
+
       - name: Gather live data and ask Claude
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -36,6 +43,7 @@ jobs:
       - name: Save it to the repo
         run: |
           git add ai-forecast.json ai-forecast-log.json
+          if [ -f resort-snow.json ]; then git add resort-snow.json; fi
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
