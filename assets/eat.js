@@ -10,7 +10,7 @@
   };
   const ICONS = { breakfast: '\u2615', mexican: '\ud83c\udf2e', asian: '\ud83c\udf5c', pizza: '\ud83c\udf55', american: '\ud83c\udf54', dinner: '\ud83c\udf77', bars: '\ud83c\udf7a', sweets: '\ud83c\udf66' };
   const FEATURED = [
-    { name: 'Riff Raff Brewing Co.', phone: '264-6274', url: 'https://www.riffraffbrewing.com/', note: 'Local brewery and kitchen' },
+    { name: 'Riff Raff Brewing Co.', phone: '264-6274', url: 'https://www.riffraffbrewing.com/', note: 'Brewery & kitchen: burgers (the lamb burger is the best seller), street tacos, wings, salads, kids menu. Open daily 11–9' },
   ];
   const PLACES = [
     ["Black Bart's Brunch", '585-6466', 'Breakfast & lunch', 'breakfast'],
@@ -41,6 +41,7 @@
     ['Gustoso Restaurante Italiano', '264-2431', 'Italian', 'pizza'],
     ["Rosie's Pizzeria", '731-0420', 'Pizza', 'pizza'],
     ['Aspen Springs Bar & Grill', '731-9919', 'Bar & grill', 'american'],
+    ['Riff Raff Brewing Co.', '264-6274', 'Brewpub: burgers, tacos, wings & house beers', 'american', 'bars'],
     ['Boss Hoggs', '731-2626', 'American', 'american'],
     ["Cattleman's Cafe", '731-0309', 'Family café', 'american'],
     ['City Hall Cafe & Grille', '398-2409', 'Café & grill', 'american'],
@@ -81,9 +82,9 @@
       (url ? '<a class="eat-btn" data-k="web" href="' + esc(url) + '" target="_blank" rel="noopener">Website</a>' : '') + '</div>';
   }
   function row(p) {
-    const [name, phone, note] = p;
-    return '<li class="eat-row" data-name="' + esc(name) + '"><div><b>' + esc(name) + '</b><span class="eat-note">' + esc(note) +
-      (tel(phone) ? ' · ' + nice(phone) : '') + '</span></div>' + actions(name, phone) + '</li>';
+    const [name, phone, note] = p, f = FEATURED.find(x => x.name === name);
+    return '<li class="eat-row' + (f ? ' is-feat' : '') + '" data-name="' + esc(name) + '"><div><b>' + esc(name) + (f ? ' <span class="eat-tag">Featured</span>' : '') + '</b><span class="eat-note">' + esc(note) +
+      (tel(phone) ? ' · ' + nice(phone) : '') + '</span></div>' + actions(name, phone, f && f.url) + '</li>';
   }
   let filter = 'all';
   function render() {
