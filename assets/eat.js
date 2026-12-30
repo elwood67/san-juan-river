@@ -65,6 +65,7 @@
     ["Uncle's Bar & Social Club", '398-2336', 'Bar', 'bars'],
     ['Bliss Scoops & Sweets', '398-4423', 'Ice cream & sweets', 'sweets'],
     ['Mad Cow Creamery', '', 'Ice cream', 'sweets'],
+    ['The Choke Cherry Tree', '731-4951', 'Candy, caramels & chokecherry jams; watch them make candy most mornings', 'sweets'],
     ['PS Froyo', '946-9042', 'Frozen yogurt · closed for remodeling', 'sweets'],
   ];
   const $ = id => document.getElementById(id);
