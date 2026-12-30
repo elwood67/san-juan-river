@@ -461,3 +461,21 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 
 /* Home: the "Unofficial" strip shows only when the river is high or forecast to be (Dec 29); the River page always shows it */
 .safety.sf-quiet-hide:not(.alert){display:none}
+
+/* "Your business here" spot in What's good today (Dec 29) */
+.ad-spot{margin-top:12px}
+.ad-open{display:block;width:100%;text-align:left;font:inherit;color:var(--fg);background:transparent;border:1.5px dashed var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+.ad-open:hover,.ad-open[aria-expanded="true"]{border-color:var(--accent)}
+.ad-open b{display:block;font-size:14.5px}
+.ad-open span{display:block;font-size:13px;opacity:.75;margin-top:2px}
+.ad-form{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:10px 14px 4px;margin-top:-6px;background:var(--panel)}
+.ad-form label{display:block;font-size:13px;font-weight:600;margin:6px 0}
+.ad-form label small{font-weight:400;opacity:.7}
+.ad-form input,.ad-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:inherit;font-weight:400;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.ad-row{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+@media (max-width:600px){.ad-row{grid-template-columns:1fr}}
+.ad-btns{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
+.ad-send{font:600 14px var(--body,inherit);color:#fff;background:var(--accent);border:0;border-radius:999px;padding:7px 18px;cursor:pointer}
+.ad-send:disabled{opacity:.6}
+.ad-msg{font-size:13.5px;margin:6px 2px 0;min-height:0}
+.ad-msg.err{color:var(--warn)}

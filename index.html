@@ -19,7 +19,7 @@
 <meta name="description" content="Pagosa Springs right now: the San Juan River, Claude's AI forecast, Wolf Creek Pass road conditions, what's good today, and local reports.">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <script>/* old one-page links (…/#powder) go to the new pages */(function(){var m={'#sec-river':'river.html','#flowBox':'river.html#flowBox','#floodmap':'river.html#floodmap','#sec-weather':'weather.html','#weather':'weather.html','#sec-snow':'snow.html','#snowcard':'snow.html#snowcard','#snowmap':'snow.html#snowmap','#avy':'snow.html#avy','#powder':'snow.html#powder','#talk':'talk.html'};var t=m[location.hash];if(t)location.replace(t);})();</script>
-<link rel="stylesheet" href="assets/site.css?v=20261229j">
+<link rel="stylesheet" href="assets/site.css?v=20261229k">
 </head>
 <body>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -105,6 +105,22 @@
       <div class="td-chips" id="tdChips"></div>
       <p class="cap">Activities the visitor center lists that usually run this time of year, from operators' own schedules. Each one opens its listings on Visit Pagosa Springs; check them for dates and hours. "Featured" ones are local businesses the site highlights. Floating / Tubing shows only in summer when the river is under 400 cfs.</p>
     </div>
+    <div class="ad-spot" id="adSpot" hidden>
+      <button type="button" class="ad-open" id="adOpen" aria-expanded="false" aria-controls="adForm">
+        <b>Your business here</b>
+        <span>Local businesses can be featured here, where locals and visitors check conditions every day. Tap to ask about it.</span>
+      </button>
+      <form class="ad-form" id="adForm" hidden>
+        <div class="ad-row"><label>Your name<input id="adName" maxlength="60" autocomplete="name" required></label>
+          <label>Business<input id="adBiz" maxlength="80" autocomplete="organization" required></label></div>
+        <label>Phone or email<input id="adContact" maxlength="100" autocomplete="email" required placeholder="So Dave can get back to you"></label>
+        <label>Anything you'd like to tell us <small>(optional)</small><textarea id="adMsgIn" maxlength="800" rows="3" placeholder="What you do, what you'd like featured, when…"></textarea></label>
+        <input id="adHp" class="pt-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="ad-btns"><button type="submit" class="ad-send" id="adSend">Send</button><button type="button" class="td-morebtn" id="adCancel">Cancel</button></div>
+        <p class="cap">Only the site owner sees this. No spam, no mailing lists.</p>
+      </form>
+      <p class="ad-msg" id="adMsg" role="status"></p>
+    </div>
   </section>
   <section class="card" id="homeNews" hidden>
     <div class="eyebrow">Local headlines</div>
@@ -131,8 +147,8 @@
   </div>
 </div>
 
-<script src="assets/site.js?v=20261229j"></script>
-<script src="assets/talk.js?v=20261229j"></script>
+<script src="assets/site.js?v=20261229k"></script>
+<script src="assets/talk.js?v=20261229k"></script>
 
 <!-- Visit counter (GoatCounter: no cookies) -->
 <script data-goatcounter="https://elwood67.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

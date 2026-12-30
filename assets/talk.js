@@ -102,6 +102,36 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
   setBoard('reports');
 })();
 
+/* "Your business here" on Home: a short inquiry form that goes to the Worker (saved for /admin, pinged to Dave on Discord). */
+(function () {
+  const spot = document.getElementById('adSpot');
+  if (!PT_API || !spot || !window.fetch) return;
+  const $ = id => document.getElementById(id);
+  const started = Date.now(); let busy = false;
+  const gc = path => { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path, title: 'Your business here', event: true }); } catch (e) { /* never blocks */ } };
+  function msg(t, err) { $('adMsg').textContent = t; $('adMsg').className = 'ad-msg' + (err ? ' err' : ''); }
+  function openForm(on) { $('adForm').hidden = !on; $('adOpen').setAttribute('aria-expanded', String(on)); if (on) { msg(''); $('adName').focus(); } }
+  $('adOpen').addEventListener('click', () => { const on = $('adForm').hidden; openForm(on); if (on) gc('click/ad/open'); });
+  $('adCancel').addEventListener('click', () => openForm(false));
+  $('adForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (busy) return;
+    const contact = $('adContact').value.trim();
+    if (!/@|\d{3}.*\d{4}/.test(contact)) { msg('Please add a phone number or email so Dave can reach you.', true); return; }
+    busy = true; $('adSend').disabled = true; msg('Sending…');
+    try {
+      const r = await fetch(PT_API + '/api/leads', { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ name: $('adName').value, business: $('adBiz').value, contact, message: $('adMsgIn').value, hp: $('adHp').value, t: started }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+      $('adForm').reset(); openForm(false); gc('ad/sent');
+      msg('Thanks! Dave will get back to you soon.');
+    } catch (err) { msg(err.message || "Couldn't send. Please try again.", true); }
+    busy = false; $('adSend').disabled = false;
+  });
+  spot.hidden = false;
+})();
+
 /* Wolf Creek Pass road conditions: CDOT COtrip, trimmed to US 160 over the pass by the Worker. */
 (function () {
   const box = document.getElementById('wxRoad');

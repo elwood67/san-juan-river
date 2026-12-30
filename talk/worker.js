@@ -19,6 +19,8 @@
 // If the key is missing, the API is down or slow, Claude's answer is unclear, or the daily cap is reached,
 // the post simply waits for you. The moderator can be paused from /admin.
 // Claude's drafted answers still always wait for your approval.
+//
+// /api/leads takes "Your business here" inquiries from the Home page: saved for /admin and pinged to Discord.
 // /api/roads relays CDOT's Wolf Creek Pass (US 160) road conditions, trimmed and cached 5 minutes.
 
 const BOARDS = { reports: 'Local Reports', ask: 'Ask a Local', chat: 'Community Chat' };
@@ -41,6 +43,15 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS hits (kind TEXT NOT NULL, ip_hash TEXT NOT NULL, at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS hits_k ON hits (kind, ip_hash, at)`,
   `CREATE TABLE IF NOT EXISTS cache (k TEXT PRIMARY KEY, v TEXT NOT NULL, at INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS leads (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     name TEXT NOT NULL,
+     business TEXT NOT NULL,
+     contact TEXT NOT NULL,
+     message TEXT,
+     created_at INTEGER NOT NULL,
+     done INTEGER NOT NULL DEFAULT 0,
+     ip_hash TEXT)`,
 ];
 const NEW_COLS = { mod_by: 'TEXT', mod_note: 'TEXT' };   // who approved or held a post, and Claude's reason
 let schemaReady = false;
@@ -274,6 +285,30 @@ async function createPublic(req, env, h, origin) {
   return json({ ok: true, pending: true, id });
 }
 
+// ---------- advertising inquiries ("Your business here") ----------
+async function createLead(req, env, h) {
+  const d = await body(req);
+  if (!d) return json({ error: 'Bad request.' }, 400);
+  if (d.hp) return json({ ok: true });   // honeypot: pretend it worked
+  const started = Number(d.t || 0);
+  if (!started || Date.now() - started < 3000) return json({ error: 'That was quick! Please wait a few seconds and try again.' }, 400);
+  const name = clean(d.name, 60).replace(/\s+/g, ' ');
+  const business = clean(d.business, 80).replace(/\s+/g, ' ');
+  const contact = clean(d.contact, 100).replace(/\s+/g, ' ');
+  const message = clean(d.message, 800);
+  if (!name || !business) return json({ error: 'Please add your name and your business.' }, 400);
+  if (!/@|\d{3}.*\d{4}/.test(contact)) return json({ error: 'Please add a phone number or email so Dave can reach you.' }, 400);
+  if ((message.match(/https?:\/\//gi) || []).length > 2) return json({ error: 'Too many links, please.' }, 400);
+  if (await tooMany(env, 'lead', h, [[864e5, 3]])) return json({ error: 'Thanks, we already have your message. Dave will be in touch.' }, 429);
+  await hit(env, 'lead', h);
+  await env.DB.prepare(`INSERT INTO leads (name, business, contact, message, created_at, ip_hash) VALUES (?,?,?,?,?,?)`)
+    .bind(name, business, contact, message, Date.now(), h).run();
+  const admin = new URL('/admin', req.url).toString();
+  await notify(env, `💼 **Advertising inquiry** from ${name} (${business})\nContact: ${contact}` +
+    (message ? `\n> ${message.replace(/\n/g, '\n> ').slice(0, 600)}` : '') + `\nSaved on ${admin}`);
+  return json({ ok: true });
+}
+
 // ---------- admin ----------
 async function adminList(env) {
   const pending = (await env.DB.prepare(
@@ -289,7 +324,8 @@ async function adminList(env) {
   const today = await env.DB.prepare(`SELECT COUNT(*) AS n FROM hits WHERE kind='mod' AND ip_hash='all' AND at>?`).bind(Date.now() - 864e5).first();
   const mod = { has_key: !!env.ANTHROPIC_API_KEY, paused: !!(paused && paused.v === '1'), checks_24h: today ? today.n : 0, cap: MOD_DAILY_CAP };
   const trow = await env.DB.prepare(`SELECT v FROM cache WHERE k='trigger'`).first();
-  return json({ pending, recent, boards: BOARDS, triggers: trow ? JSON.parse(trow.v) : [], trigger_ready: !!env.GH_TOKEN, mod });
+  const leads = (await env.DB.prepare(`SELECT id, name, business, contact, message, created_at, done FROM leads ORDER BY done ASC, created_at DESC LIMIT 50`).all()).results;
+  return json({ pending, recent, boards: BOARDS, triggers: trow ? JSON.parse(trow.v) : [], trigger_ready: !!env.GH_TOKEN, mod, leads });
 }
 
 async function adminAction(req, env, action) {
@@ -311,6 +347,14 @@ async function adminAction(req, env, action) {
     const r = await env.DB.prepare(`UPDATE comments SET status='pending', approved_at=NULL, mod_note=? WHERE id=? AND status='approved' AND role='visitor'`)
       .bind('Taken down by you.', id).run();
     if (!r.meta || !r.meta.changes) return json({ error: 'Not found.' }, 404);
+    return json({ ok: true });
+  }
+  if (action === 'lead-done' || action === 'lead-undo') {
+    await env.DB.prepare(`UPDATE leads SET done=? WHERE id=?`).bind(action === 'lead-done' ? 1 : 0, id).run();
+    return json({ ok: true });
+  }
+  if (action === 'lead-delete') {
+    await env.DB.prepare(`DELETE FROM leads WHERE id=?`).bind(id).run();
     return json({ ok: true });
   }
   if (action === 'mod-pause' || action === 'mod-resume') {
@@ -536,6 +580,12 @@ export default {
         for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
         return r;
       }
+      if (p === '/api/leads' && req.method === 'POST') {
+        if (!cors['access-control-allow-origin']) return json({ error: 'Only allowed from the site.' }, 403);
+        const r = await createLead(req, env, h);
+        for (const [k, v] of Object.entries(cors)) r.headers.set(k, v);
+        return r;
+      }
       if (p.startsWith('/api/admin/')) {
         if (!(await isAdmin(req, env, h))) return json({ error: 'Wrong password (or too many tries — wait 10 minutes).' }, 401);
         if (p === '/api/admin/list') return adminList(env);
@@ -589,6 +639,7 @@ button{font:600 14px system-ui;border:0;border-radius:8px;padding:9px 14px;curso
   <div id="msg"></div>
   <h2>Claude moderator</h2>
   <div class="card"><div id="modst" class="meta"></div><button class="plain" id="modbtn" hidden></button></div>
+  <h2>Advertising inquiries (<span id="nl">0</span> new)</h2><div id="leads"></div>
   <h2>Waiting for approval (<span id="np">0</span>)</h2><div id="pending"></div>
   <h2>Claude's forecast</h2>
   <div class="card"><button class="ap" id="runfc">Run forecast now</button><div class="meta" id="trig" style="margin-top:8px"></div></div>
@@ -619,10 +670,22 @@ function card(c,pending){const d=document.createElement('div');d.className='card
    else if(a==='reply'){const t=prompt('Reply as Dave to '+c.name+':');if(!t)return;await api('post',{parent_id:c.id,body:t});}
    load('Done.');}catch(err){$('msg').textContent=err.message;}});
  return d;}
+function leadCard(x){const d=document.createElement('div');d.className='card';if(x.done)d.style.opacity='.55';
+ const tel=x.contact.replace(/[^0-9+]/g,''),isMail=x.contact.indexOf('@')>=0;
+ d.innerHTML='<div class="meta"><b>'+esc(x.name)+'</b> · '+esc(x.business)+' · '+when(x.created_at)+(x.done?' · done':'')+'</div>'+
+  '<div class="txt">'+(isMail?'<a style="color:var(--ai)" href="mailto:'+esc(x.contact)+'">'+esc(x.contact)+'</a>':tel.length>=10?'<a style="color:var(--ai)" href="tel:'+esc(tel)+'">'+esc(x.contact)+'</a>':esc(x.contact))+'</div>'+
+  (x.message?'<div class="ctx">'+esc(x.message)+'</div>':'')+
+  '<div><button class="plain" data-a="'+(x.done?'lead-undo':'lead-done')+'">'+(x.done?'Mark new':'Mark done')+'</button><button class="del" data-a="lead-delete">Delete</button></div>';
+ d.addEventListener('click',async e=>{const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+  if(a==='lead-delete'&&!confirm('Delete this inquiry?'))return;
+  try{await api(a,{id:x.id});load('Done.');}catch(err){$('msg').textContent=err.message;}});
+ return d;}
 async function load(m){try{const j=await api('list');BOARDS=j.boards;show(true);
  $('np').textContent=j.pending.length;$('pending').replaceChildren(...(j.pending.length?j.pending.map(c=>card(c,true)):[Object.assign(document.createElement('div'),{className:'meta',textContent:'Nothing waiting.'})]));
  $('recent').replaceChildren(...j.recent.map(c=>card(c,false)));
  $('trig').innerHTML=(j.trigger_ready?'':'<b>Not set up yet:</b> add the GH_TOKEN secret on the Worker.<br>')+(j.triggers.length?'Recent starts:<br>'+j.triggers.slice(0,8).map(t=>when(t.at)+' · '+(t.who==='worker'?'on schedule':'you')+' · '+(t.ok?'started':'<b style="color:var(--bad)">failed ('+t.status+') '+esc(t.note)+'</b>')).join('<br>'):'No starts yet.');
+ const L=j.leads||[];$('nl').textContent=L.filter(x=>!x.done).length;
+ $('leads').replaceChildren(...(L.length?L.map(leadCard):[Object.assign(document.createElement('div'),{className:'meta',textContent:'None yet.'})]));
  const md=j.mod||{},mb=$('modbtn');
  $('modst').innerHTML=!md.has_key?'<b>Off.</b> Every post waits for you. To turn it on, add the ANTHROPIC_API_KEY secret on the Worker.':
   (md.paused?'<b style="color:var(--bad)">Paused.</b> Every post waits for you.':'<b style="color:var(--ok)">On.</b> Clearly fine posts go live right away; anything questionable waits here with Claude&#39;s reason.')+
