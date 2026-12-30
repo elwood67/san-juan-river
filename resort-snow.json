@@ -1,6 +1,14 @@
 {
- "checked": "2026-12-30T00:47+00:00",
+ "checked": "2026-12-30T11:41+00:00",
  "resorts": {
+  "Wolf Creek": {
+   "base": 43,
+   "summit": 53,
+   "label": "Midway",
+   "source": "https://wolfcreekski.com/snow-report-page",
+   "reported": "2026-12-29T06:12",
+   "reported_text": "Dec 29, 2026 - 06:12"
+  },
   "Purgatory": {
    "base": 24,
    "label": "Base",
@@ -10,16 +18,16 @@
    "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2026-12-29T17:48",
-   "reported_text": "Tuesday, December 29, 2026 5:48 pm"
+   "reported": "2026-12-30T04:41",
+   "reported_text": "Wednesday, December 30, 2026 4:41 am"
   },
   "Red River": {
-   "base": 26,
+   "base": 20,
+   "base_hi": 26,
    "label": "Base",
-   "source": "https://skinewmexico.com/snow-report/red-river-ski",
-   "reported": "2026-12-28T00:00",
-   "reported_text": "December 28, 2026",
-   "date_only": true
+   "source": "https://www.redriverskiarea.com/winter/winter-mountain/snow-report/",
+   "reported": "2026-12-29T06:16",
+   "reported_text": "06:16 AM, December 29, 2026"
   },
   "Angel Fire": {
    "base": 30,
@@ -30,8 +38,8 @@
    "base": 32,
    "label": "Base",
    "source": "https://skinewmexico.com/snow-report/taos-ski-valley-snow-report",
-   "reported": "2026-12-28T00:00",
-   "reported_text": "December 28, 2026",
+   "reported": "2026-12-29T00:00",
+   "reported_text": "December 29, 2026",
    "date_only": true
   },
   "Breckenridge": {
@@ -67,10 +75,5 @@
    "date_only": true
   }
  },
- "failed": {
-  "Wolf Creek": [
-   "https://wolfcreekski.com/snow-report-page: no snow depth found on the page",
-   "https://wolfcreekski.com/wcs-snow-report/: no snow depth found on the page"
-  ]
- }
+ "failed": {}
 }
