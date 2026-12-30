@@ -15,7 +15,7 @@ import urllib.request
 TALK = os.environ.get('TALK_API', 'https://pagosa-talk.knightspursuit.workers.dev')
 MAX_ANSWER = 900
 LINKS_OK = ('visitpagosasprings.com', 'cotrip.org', 'weather.gov', 'avalanche.state.co.us', 'fs.usda.gov',
-            'waterdata.usgs.gov', 'elwood67.github.io')
+            'waterdata.usgs.gov', 'pagosanow.com', 'elwood67.github.io')
 ALWAYS_OK_NUMBERS = {'511', '160', '84', '1'}   # CDOT's 511 line, US 160, US 84; "1" for things like "1 more"
 NUM = re.compile(r'(?<![\w.])-?\d+(?:\.\d+)?')
 URL = re.compile(r'https?://[^\s)\]]+|www\.[^\s)\]]+', re.I)

@@ -18,7 +18,7 @@ import html, json, re, sys, urllib.request
 from datetime import datetime, timezone
 
 OUT = 'resort-snow.json'
-UA = 'PagosaRiverWeatherSnow/1.0 (+https://elwood67.github.io/san-juan-river/; snow report reader, 3 times a day)'
+UA = 'PagosaRiverWeatherSnow/1.0 (+https://pagosanow.com/; snow report reader, 3 times a day)'
 
 # name on the page: list of (url, style, trusted). Styles are defined in read() below.
 SOURCES = {
