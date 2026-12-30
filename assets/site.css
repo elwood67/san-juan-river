@@ -506,3 +506,9 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 .eat-hungry{margin:10px 2px 0;font-weight:600}
 .eat-hungry a{color:var(--accent);text-decoration:none}
 @media (max-width:600px){.eat-row,.eat-feat{flex-wrap:wrap}.eat-acts{width:100%}.eat-btn{flex:1;text-align:center;padding:6px 0}}
+/* Eat & Drink: each group in its own box with a header bar (Dec 30) */
+.eat-grp{border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden;background:var(--panel)}
+.eat-grp .eat-h{margin:0;padding:10px 14px;font-size:17px;font-weight:700;background:color-mix(in srgb,var(--accent) 11%,var(--panel));border-bottom:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));align-items:center}
+.eat-grp .eat-h small{margin-left:auto;font-size:12px}
+.eat-ico{font-size:19px;line-height:1}
+.eat-grp .eat-ul{padding:2px 14px}

@@ -8,6 +8,7 @@
     breakfast: 'Breakfast, coffee & bakeries', mexican: 'Mexican', asian: 'Asian', pizza: 'Pizza & Italian',
     american: 'American, grills & lunch', dinner: 'Dinner out', bars: 'Breweries & bars', sweets: 'Sweets & ice cream',
   };
+  const ICONS = { breakfast: '\u2615', mexican: '\ud83c\udf2e', asian: '\ud83c\udf5c', pizza: '\ud83c\udf55', american: '\ud83c\udf54', dinner: '\ud83c\udf77', bars: '\ud83c\udf7a', sweets: '\ud83c\udf66' };
   const FEATURED = [
     { name: 'Riff Raff Brewing Co.', phone: '264-6274', url: 'https://www.riffraffbrewing.com/', note: 'Local brewery and kitchen' },
   ];
@@ -90,7 +91,8 @@
     const keys = filter === 'all' ? Object.keys(GROUPS) : [filter];
     $('eatList').innerHTML = keys.map(g => {
       const list = PLACES.filter(p => p.slice(3).includes(g)).sort((a, b) => a[0].replace(/^The /, '').localeCompare(b[0].replace(/^The /, '')));
-      return list.length ? '<h3 class="eat-h">' + esc(GROUPS[g]) + ' <small>' + list.length + '</small></h3><ul class="eat-ul">' + list.map(row).join('') + '</ul>' : '';
+      return list.length ? '<section class="eat-grp" id="eat-' + g + '"><h3 class="eat-h"><span class="eat-ico" aria-hidden="true">' + ICONS[g] + '</span>' + esc(GROUPS[g]) +
+        ' <small>' + list.length + (list.length === 1 ? ' place' : ' places') + '</small></h3><ul class="eat-ul">' + list.map(row).join('') + '</ul></section>' : '';
     }).join('');
     document.querySelectorAll('#eatChips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.g === filter)));
   }
