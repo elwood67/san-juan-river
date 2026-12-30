@@ -435,9 +435,9 @@ header.hero .sky .cl.ns{opacity:.7;font-weight:600}
 
 /* PagosaNow name in the banner (Dec 29) */
 .pn-name{letter-spacing:-.01em;white-space:nowrap}
-.pn-now{color:var(--pn-now,#ffb066)}
-header.hero[data-sky="day"]{--pn-now:#7a2a0c}
-header.hero[data-sky="glow"]{--pn-now:#ffd27a}
+.pn-now{color:var(--pn-now,#5fe0c8)}
+header.hero[data-sky="day"]{--pn-now:#065a4d}
+header.hero[data-sky="glow"]{--pn-now:#5fe0c8}
 .pn-live{display:inline-block;width:.2em;height:.2em;border-radius:50%;background:#3ddc84;margin-left:.14em;vertical-align:.62em;position:relative;box-shadow:0 0 0 0 rgba(61,220,132,.55);animation:pnLive 2.4s ease-out infinite}
 header.hero[data-sky="day"] .pn-live{background:#13894a}
 @keyframes pnLive{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 .32em rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
