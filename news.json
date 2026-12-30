@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30T02:26:58Z",
+ "checked": "2026-12-30T02:29:19Z",
  "sources": [
   {
    "key": "town",
@@ -15,7 +15,7 @@
    "home": "https://pagosadailypost.com/",
    "ok": true,
    "read": 12,
-   "kept": 1
+   "kept": 2
   }
  ],
  "items": [
@@ -25,6 +25,13 @@
    "source": "Pagosa Daily Post",
    "key": "dailypost",
    "date": "2026-12-29T12:09:21Z"
+  },
+  {
+   "title": "Sign Up Now for ‘WinterFest 2027’ Events",
+   "url": "https://pagosadailypost.com/2026/12/29/sign-up-now-for-winterfest-2027-events/",
+   "source": "Pagosa Daily Post",
+   "key": "dailypost",
+   "date": "2026-12-29T12:03:06Z"
   },
   {
    "title": "FEMA Individual Assistance now available to flood-affected Archuleta County residents",

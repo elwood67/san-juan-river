@@ -39,9 +39,10 @@ SOURCES = [
 
 SKIP_CATS = {'opinion/letters', 'humor/fiction', 'essays/poetry'}
 SKIP_PREFIX = re.compile(r"^\s*(EDITORIAL|READY,\s*FIRE,\s*AIM|ESSAY|LETTER|OPINION|COLUMN|GUEST COLUMN|POETRY|HUMOR)\b", re.I)
-ALWAYS_CATS = {'arts/entertainment'}   # local shows and events; checked by hand Dec 29 2026
+ALWAYS_CATS = {'arts/entertainment', 'business', 'community'}   # local shows, events and business news; checked by hand Dec 29 2026
+# (WinterFest 2027 sign-ups, filed under Business, was being skipped)
 LOCAL = re.compile(r"\b(Pagosa|Archuleta|Wolf Creek|San Juan|Chromo|Arboles|PAWSD|PLPOA|Navajo (State Park|Lake|River)|"
-                   r"Chimney Rock|Piedra|Blanco|Reservoir Hill|Pirates|Sisson Library|Stevens Field|Southern Ute)\b", re.I)
+                   r"Chimney Rock|Piedra|Blanco|Reservoir Hill|Pirates|Sisson Library|Stevens Field|Southern Ute|WinterFest|ColorFest|Chamber of Commerce)\b", re.I)
 POLITICS = re.compile(r"\b(Trump|Biden|Harris|Vance|Obama|Democrats?|Democratic Party|Republicans?|GOP|MAGA|Congress(ional)?|"
                       r"Senators?|Boebert|Hurd|Bennet|Hickenlooper|Polis|White House|Delegation)\b", re.I)
 INVISIBLE = re.compile('[\u200b\u200c\u200d\u2060\ufeff\u00ad]')
