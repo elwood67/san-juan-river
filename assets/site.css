@@ -513,3 +513,14 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 .eat-ico{font-size:19px;line-height:1}
 .eat-grp .eat-ul{padding:2px 14px}
 .eat-row .eat-tag{margin:0 0 0 6px;vertical-align:1px}
+
+/* Shorter footer and radar note: details behind a tap (Dec 30) */
+.foot .foot-c{font-weight:400;opacity:.8}
+.foot .foot-src{margin-top:2px}
+.foot-more,.cap-more{margin-top:6px}
+.foot-more summary,.cap-more summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted,inherit);opacity:.85;list-style:none;display:inline-block}
+.foot-more summary::-webkit-details-marker,.cap-more summary::-webkit-details-marker{display:none}
+.foot-more summary::before,.cap-more summary::before{content:'▸';display:inline-block;margin-right:5px}
+.foot-more[open] summary::before,.cap-more[open] summary::before{content:'▾'}
+.foot-more > div{margin-top:6px}
+.cap-more > .cap{margin-top:4px}
