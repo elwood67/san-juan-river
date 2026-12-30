@@ -1,13 +1,13 @@
 {
- "checked": "2026-12-30T11:41+00:00",
+ "checked": "2026-12-30T18:43+00:00",
  "resorts": {
   "Wolf Creek": {
    "base": 43,
-   "summit": 53,
+   "summit": 52,
    "label": "Midway",
    "source": "https://wolfcreekski.com/snow-report-page",
-   "reported": "2026-12-29T06:12",
-   "reported_text": "Dec 29, 2026 - 06:12"
+   "reported": "2026-12-30T06:12",
+   "reported_text": "Dec 30, 2026 - 06:12"
   },
   "Purgatory": {
    "base": 24,
@@ -15,19 +15,19 @@
    "source": "https://www.purgatory.ski/snow-report"
   },
   "Telluride": {
-   "base": 32,
+   "base": 33,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2026-12-30T04:41",
-   "reported_text": "Wednesday, December 30, 2026 4:41 am"
+   "reported": "2026-12-30T11:43",
+   "reported_text": "Wednesday, December 30, 2026 11:43 am"
   },
   "Red River": {
    "base": 20,
    "base_hi": 26,
    "label": "Base",
    "source": "https://www.redriverskiarea.com/winter/winter-mountain/snow-report/",
-   "reported": "2026-12-29T06:16",
-   "reported_text": "06:16 AM, December 29, 2026"
+   "reported": "2026-12-30T11:17",
+   "reported_text": "11:17 AM, December 30, 2026"
   },
   "Angel Fire": {
    "base": 30,
@@ -46,32 +46,32 @@
    "base": 20,
    "label": "Base",
    "source": "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-29T00:00",
-   "reported_text": "December 29, 2026",
+   "reported": "2026-12-30T00:00",
+   "reported_text": "December 30, 2026",
    "date_only": true
   },
   "Vail": {
    "base": 27,
    "label": "Base",
    "source": "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-29T00:00",
-   "reported_text": "December 29, 2026",
+   "reported": "2026-12-30T00:00",
+   "reported_text": "December 30, 2026",
    "date_only": true
   },
   "Beaver Creek": {
-   "base": 23,
+   "base": 22,
    "label": "Base",
    "source": "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-29T00:00",
-   "reported_text": "December 29, 2026",
+   "reported": "2026-12-30T00:00",
+   "reported_text": "December 30, 2026",
    "date_only": true
   },
   "Keystone": {
-   "base": 20,
+   "base": 18,
    "label": "Base",
    "source": "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-29T00:00",
-   "reported_text": "December 29, 2026",
+   "reported": "2026-12-30T00:00",
+   "reported_text": "December 30, 2026",
    "date_only": true
   }
  },
