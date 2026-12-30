@@ -1,0 +1,342 @@
+{
+ "checked": "2026-12-30T18:37:40Z",
+ "links": {
+  "Alley House Grill": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.alleyhousegrille.com/menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "Kip's Grill & Cantina": {
+   "ok": true,
+   "status": 200,
+   "menu": "http://www.kipsgrill.com/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "Malt Shoppe": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://malt-shoppe.res-menu.com/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "Meander Riverside Eatery": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.meandereatery.com/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "Meltdown on Main": {
+   "ok": true,
+   "status": null,
+   "menu": null,
+   "fails": 0,
+   "dead": false,
+   "note": "facebook, not checked"
+  },
+  "Black Bart's Brunch": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://toast.app/",
+   "fails": 0,
+   "dead": false
+  },
+  "Sage Eatery": {
+   "ok": true,
+   "status": null,
+   "menu": null,
+   "fails": 0,
+   "dead": false,
+   "note": "facebook, not checked"
+  },
+  "Patria": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.patriapagosa.com/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "El Camino Lounge & Grill at Motel SOCO": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Boss Hoggs": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://boss-hoggs.res-menu.com/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "Square Top Bar-B-Que": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.squaretopbbq.com/menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "The Break Room Brewing Company": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "City Hall Cafe & Grille": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://cityhallcafe.co/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "Café Colorado": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://cafe-colorado.com/our-menu/breakfast-menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "Colorado Roadhouse": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://coroadhouse.com/menu",
+   "fails": 0,
+   "dead": false
+  },
+  "Aspen Springs Bar & Grill": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://aspen-grill.edan.io/extra",
+   "fails": 0,
+   "dead": false
+  },
+  "Pagosa Peak Restaurant": {
+   "ok": true,
+   "status": null,
+   "menu": null,
+   "fails": 0,
+   "dead": false,
+   "note": "facebook, not checked"
+  },
+  "Mee Hmong Cuisine": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Thai Pagosa": {
+   "ok": true,
+   "status": 200,
+   "menu": "http://toasttab.com/thai-pagosa-565-village-dr",
+   "fails": 0,
+   "dead": false
+  },
+  "Shang Hai Asian Cuisine": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.shanghaips.com/menu.html",
+   "fails": 0,
+   "dead": false
+  },
+  "New China": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Thai Bangkok": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.thaibangkokpagosasprings.com/",
+   "fails": 0,
+   "dead": false
+  },
+  "Pagosa Baking Company": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.pagosabakingcompany.com/menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "Root House Coffee Shop": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://roothouseco.com/s/RH-MenuBoard-32x34-250221-OL-1-1-e29s.pdf",
+   "fails": 0,
+   "dead": false
+  },
+  "Peak Deli": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://peakdeli.com/food-menu",
+   "fails": 0,
+   "dead": false
+  },
+  "PS Froyo": {
+   "ok": true,
+   "status": null,
+   "menu": null,
+   "fails": 0,
+   "dead": false,
+   "note": "facebook, not checked"
+  },
+  "Higher Grounds": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Two Chicks & A Hippie": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://twochicksandahippie.com/menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "Dublin Crust & Brew": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Neon Mallard Cocktail Lounge": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://neonmallard.com/specialty-cocktails",
+   "fails": 0,
+   "dead": false
+  },
+  "Pagosa Bar": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Main Street Public House": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Coyote Moon Lounge": {
+   "ok": true,
+   "status": null,
+   "menu": null,
+   "fails": 0,
+   "dead": false,
+   "note": "facebook, not checked"
+  },
+  "Uncle's Bar & Social Club": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.unclesbarpagosa.com/menus",
+   "fails": 0,
+   "dead": false
+  },
+  "The Lift Coffee House": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Bruin Coffee": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Wild Finch at The Springs Resort": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Beyond the Gates at Keyah Grande": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://tables.toasttab.com/restaurants/0089acc4-0afd-4518-bf70-fc14f2bd18be/reserve?partySize=2&dateTime=2025-01-27T13:30:00.000-07:00",
+   "fails": 0,
+   "dead": false
+  },
+  "Bliss Scoops & Sweets": {
+   "ok": true,
+   "status": null,
+   "menu": null,
+   "fails": 0,
+   "dead": false,
+   "note": "facebook, not checked"
+  },
+  "Tequila's": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.tequilaspagosa.com/menus",
+   "fails": 0,
+   "dead": false
+  },
+  "Beny's Family Restaurant": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Los Dos Charros": {
+   "ok": false,
+   "status": 403,
+   "menu": null,
+   "fails": 1,
+   "dead": false,
+   "error": "HTTP Error 403: Forbidden"
+  },
+  "Chavolo's Taqueria": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://chavolospagosasprings.com/our-menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "Ramon's Mexican Restaurant": {
+   "ok": true,
+   "status": 200,
+   "menu": null,
+   "fails": 0,
+   "dead": false
+  },
+  "Rosie's Pizzeria": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://rosiesps.com/menu/",
+   "fails": 0,
+   "dead": false
+  },
+  "Gustoso Ristorante Italiano": {
+   "ok": true,
+   "status": 200,
+   "menu": "https://www.gustosopagosa.com/menus/",
+   "fails": 0,
+   "dead": false
+  },
+  "The Choke Cherry Tree": {
+   "ok": false,
+   "status": null,
+   "menu": null,
+   "fails": 1,
+   "dead": false,
+   "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1018)>"
+  }
+ }
+}

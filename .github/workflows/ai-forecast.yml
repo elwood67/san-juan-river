@@ -37,6 +37,11 @@ jobs:
         timeout-minutes: 2
         run: python3 scripts/news.py
 
+      - name: Eat & Drink link check (weekly; never stops the forecast)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: python3 scripts/eat_links.py
+
       - name: Gather live data and ask Claude
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -56,6 +61,7 @@ jobs:
           if [ -f resort-snow.json ]; then git add resort-snow.json; fi
           if [ -f scorecard.json ]; then git add scorecard.json; fi
           if [ -f news.json ]; then git add news.json; fi
+          if [ -f eat-links.json ]; then git add eat-links.json; fi
           if git diff --cached --quiet; then echo "No change."; exit 0; fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
