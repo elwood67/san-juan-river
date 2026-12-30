@@ -479,3 +479,12 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 .ad-send:disabled{opacity:.6}
 .ad-msg{font-size:13.5px;margin:6px 2px 0;min-height:0}
 .ad-msg.err{color:var(--warn)}
+
+/* Talk: "new replies" bar, post highlight, badges (Dec 29) */
+.pt-alert{margin:10px 0 0;padding:9px 14px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));font-size:14.5px;font-weight:600}
+.pt-alert a{color:var(--fg);text-decoration:none;display:block}
+.pt-alert a:hover{text-decoration:underline}
+.pt-item.pt-hl{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+.pt-badge.new{background:var(--accent);color:#fff;border-color:var(--accent)}
+.pt-badge.you{opacity:.75}
+.pt-msg .pt-note{display:block;font-size:12.5px;opacity:.75;margin-top:2px}

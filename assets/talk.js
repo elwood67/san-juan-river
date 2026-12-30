@@ -1,5 +1,39 @@
 /* Pagosa Talk: comments, plus the Wolf Creek Pass road relay (Cloudflare Worker backend). Leave PT_API empty to hide both. */
 const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
+/* "Your posts", remembered only in this browser (nothing about you is stored on the server): which posts are yours,
+   which thread each is in, and the newest reply you've seen there. Used for the "new replies" bar on every page. */
+const PT_MINE = (function () {
+  const KEEP = 30 * 864e5, NAMES = { reports: 'Local Reports', ask: 'Ask a Local', chat: 'Community Chat' };
+  const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: no alerts */ } };
+  function mine() { const now = Date.now(); return (read('ptMine') || []).filter(m => m && m.id && now - m.at < KEEP); }
+  function seen() { return read('ptSeen') || {}; }
+  return {
+    NAMES,
+    list: mine,
+    ids: () => new Set(mine().map(m => m.id)),
+    add(id, board, thread) {
+      const L = mine().filter(m => m.id !== id); L.push({ id, board, thread: thread || id, at: Date.now() }); write('ptMine', L.slice(-40));
+      const S = seen(); if (!(S[thread || id] >= id)) { S[thread || id] = id; write('ptSeen', S); }   // only replies after your post count as new
+    },
+    // New replies by other people in your threads, from a board's public list.
+    fresh(comments, board) {
+      const L = mine().filter(m => m.board === board), ids = new Set(mine().map(m => m.id)), S = seen(), out = {};
+      for (const m of L) {
+        const last = S[m.thread] || m.id;
+        const n = comments.filter(c => c.parent_id === m.thread && c.id > last && !ids.has(c.id)).length;
+        if (n) out[m.thread] = n;
+      }
+      return out;
+    },
+    markSeen(thread, comments) {
+      const ids = comments.filter(c => c.parent_id === thread).map(c => c.id);   // replies only
+      if (!ids.length) return;
+      const S = seen(), top = Math.max(...ids); if (!(S[thread] >= top)) { S[thread] = top; write('ptSeen', S); }
+    },
+    lastSeen: thread => seen()[thread] || 0,
+  };
+})();
 (function () {
   const API = PT_API;
   const box = document.getElementById('talk');
@@ -11,7 +45,7 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
     chat: { lead: 'Anything about Pagosa: news, ideas, recommendations.', ph: 'Say something about Pagosa…' }
   };
   const PAGE = 15;
-  let board = 'reports', items = [], shown = PAGE, replyTo = null, started = Date.now(), busy = false;
+  let board = 'reports', items = [], shown = PAGE, replyTo = null, started = Date.now(), busy = false, jumpTo = null;
   const store = { get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   $('ptName').value = store.get('ptName');
 
@@ -25,13 +59,16 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
     return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
   }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  let newAfter = {};   // thread -> newest reply already seen, captured before this view marks them seen
   function item(c, isReply) {
-    const d = el('div', 'pt-item');
+    const d = el('div', 'pt-item'); d.id = 'post-' + c.id;
     const meta = el('div', 'pt-meta');
     meta.append(el('b', null, c.role === 'claude' ? 'Claude' : c.role === 'dave' ? 'Admin' : c.name));
     if (c.role === 'dave') meta.append(el('span', 'pt-badge dave', 'Site admin'));
     if (c.role === 'claude') meta.append(el('span', 'pt-badge claude', 'AI'));
     const when = el('span', null, ago(c.created_at)); when.title = new Date(c.created_at).toLocaleString(); meta.append(when);
+    if (isReply && newAfter[c.parent_id] != null && c.id > newAfter[c.parent_id] && !PT_MINE.ids().has(c.id)) meta.append(el('span', 'pt-badge new', 'New'));
+    if (PT_MINE.ids().has(c.id)) meta.append(el('span', 'pt-badge you', 'You'));
     d.append(meta, el('div', 'pt-body', c.body));
     if (c.role === 'claude') d.append(el('div', 'pt-ai', 'Written by Claude, an AI, and approved by an admin. It can be wrong; check before you rely on it.'));
     if (!isReply) {
@@ -54,13 +91,27 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
       list.append(d);
     });
     $('ptMore').hidden = tops.length <= shown;
+    const myThreads = new Set(PT_MINE.list().map(m => m.thread));
+    tops.slice(0, shown).filter(c => myThreads.has(c.id)).forEach(c => PT_MINE.markSeen(c.id, items));   // you've now seen the replies on screen
+    if (window.PT_ALERT) window.PT_ALERT.refresh();
   }
   async function load() {
     try {
       const r = await fetch(API + '/api/comments?board=' + board, { cache: 'no-store' });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.status);
-      items = j.comments || []; render();
+      items = j.comments || [];
+      newAfter = {}; PT_MINE.list().filter(m => m.board === board).forEach(m => { newAfter[m.thread] = PT_MINE.lastSeen(m.thread) || m.id; });
+      if (jumpTo) {   // came from a "new replies" link or a saved post link: open that thread
+        const hit = items.find(c => c.id === jumpTo), top = hit ? (hit.parent_id || hit.id) : null;
+        const tops = items.filter(c => !c.parent_id).sort((a, b) => b.created_at - a.created_at), at = tops.findIndex(c => c.id === top);
+        if (at >= shown) shown = Math.ceil((at + 1) / PAGE) * PAGE;
+        render();
+        const target = document.getElementById('post-' + jumpTo);
+        if (target) { target.classList.add('pt-hl'); target.scrollIntoView({ block: 'center' }); }
+        else if (!hit) msg('That post is waiting for approval or has been removed.');
+        jumpTo = null;
+      } else render();
     } catch (e) { $('ptList').replaceChildren(el('div', 'pt-dim', "Couldn't load posts right now. Try again later.")); }
   }
   function setBoard(b) {
@@ -75,6 +126,19 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
   }
   function cancelReply() { replyTo = null; $('ptReplying').hidden = true; $('ptBody').placeholder = BOARDS[board].ph; }
   function msg(t, err) { const m = $('ptMsg'); m.textContent = t; m.className = 'pt-msg' + (err ? ' err' : ''); }
+  function postedMsg(id, pending) {
+    const m = $('ptMsg'); m.className = 'pt-msg';
+    m.replaceChildren(el('span', null, pending ? 'Thanks! Your post will show up once an admin checks it. ' : 'Posted! Thanks for sharing. '));
+    if (!id) return;
+    const url = location.origin + location.pathname + '#post-' + id;
+    const a = el('a', null, 'Link to your post'); a.href = url;
+    const b = el('button', 'pt-link', 'Copy link'); b.type = 'button';
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(url); b.textContent = 'Copied!'; }
+      catch (e) { window.prompt('Copy this link:', url); }
+    });
+    m.append(a, ' · ', b, el('span', 'pt-note', ' We\u2019ll show a note on this site when someone replies (on this phone or computer).'));
+  }
 
   $('ptTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.b !== board) setBoard(b.dataset.b); });
   $('ptMore').addEventListener('click', () => { shown += PAGE; render(); });
@@ -92,14 +156,66 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
         body: JSON.stringify({ board, name, body, parent_id: replyTo ? replyTo.id : null, hp: $('ptHp').value, t: started }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
+      const thread = replyTo ? replyTo.id : j.id;
+      if (j.id) PT_MINE.add(j.id, board, thread);
       $('ptBody').value = ''; $('ptCount').textContent = '0 / 1000'; cancelReply();
-      if (j.pending === false) { msg('Posted! Thanks for sharing.'); load(); }   // the Claude moderator approved it on the spot
-      else msg("Thanks! Your post will show up once an admin checks it.");
+      if (j.pending === false) load();   // the Claude moderator approved it on the spot
+      postedMsg(j.id, j.pending !== false);
     } catch (err) { msg(err.message || "Couldn't send. Please try again.", true); }
     busy = false; $('ptSend').disabled = false;
   });
+  function fromHash() {
+    const m = /^#post-(\d+)$/.exec(location.hash); if (!m) return false;
+    jumpTo = Number(m[1]);
+    const mineHit = PT_MINE.list().find(x => x.id === jumpTo || x.thread === jumpTo);
+    if (mineHit) { setBoard(mineHit.board); return true; }
+    // not one of yours (a shared link): look on each board
+    (async () => {
+      for (const b of Object.keys(BOARDS)) {
+        try { const j = await (await fetch(API + '/api/comments?board=' + b, { cache: 'no-store' })).json();
+          if ((j.comments || []).some(c => c.id === jumpTo)) { setBoard(b); return; } } catch (e) { /* next board */ }
+      }
+      jumpTo = null; setBoard('reports'); msg('That post is waiting for approval or has been removed.');
+    })();
+    return true;
+  }
+  window.addEventListener('hashchange', fromHash);
   box.hidden = false;
-  setBoard('reports');
+  if (!fromHash()) setBoard('reports');
+})();
+
+/* "New replies" bar on every page: checks the boards you've posted on (only if you have) and links to the thread. */
+(function () {
+  if (!PT_API || !window.fetch || !document.querySelector('.pnav')) return;
+  const bar = document.createElement('div'); bar.className = 'pt-alert'; bar.hidden = true; bar.setAttribute('role', 'status');
+  document.querySelector('.pnav').after(bar);
+  const onTalk = !!document.getElementById('talk');
+  async function boardList(b) {
+    const k = 'ptBoard:' + b;
+    try { const c = JSON.parse(sessionStorage.getItem(k) || 'null'); if (c && Date.now() - c.at < 12e4) return c.comments; } catch (e) { /* no cache */ }
+    const j = await (await fetch(PT_API + '/api/comments?board=' + b, { cache: 'no-store' })).json();
+    try { sessionStorage.setItem(k, JSON.stringify({ at: Date.now(), comments: j.comments || [] })); } catch (e) { /* fine */ }
+    return j.comments || [];
+  }
+  async function refresh() {
+    const boards = [...new Set(PT_MINE.list().map(m => m.board))];
+    if (!boards.length) { bar.hidden = true; return; }
+    let total = 0, first = null;
+    for (const b of boards) {
+      try {
+        if (onTalk) sessionStorage.removeItem('ptBoard:' + b);   // the Talk page itself always reads fresh
+        const f = PT_MINE.fresh(await boardList(b), b);
+        for (const [t, n] of Object.entries(f)) { total += n; if (!first) first = { thread: Number(t), board: b }; }
+      } catch (e) { /* offline: try next time */ }
+    }
+    if (!total) { bar.hidden = true; return; }
+    const link = document.createElement('a'); link.href = 'talk.html#post-' + first.thread;
+    link.textContent = '\ud83d\udcac ' + total + ' new ' + (total === 1 ? 'reply' : 'replies') + ' to your post' + (total > 1 ? 's' : '') + ' on ' + PT_MINE.NAMES[first.board] + ' →';
+    if (onTalk) link.addEventListener('click', () => { if (location.hash === '#post-' + first.thread) window.dispatchEvent(new HashChangeEvent('hashchange')); });
+    bar.replaceChildren(link); bar.hidden = false;
+  }
+  window.PT_ALERT = { refresh: () => { refresh(); } };
+  refresh();
 })();
 
 /* "Your business here" on Home: a short inquiry form that goes to the Worker (saved for /admin, pinged to Dave on Discord). */
