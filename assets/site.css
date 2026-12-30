@@ -443,3 +443,18 @@ header.hero[data-sky="day"] .pn-live{background:#13894a}
 @keyframes pnLive{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 .32em rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
 @media (prefers-reduced-motion:reduce){.pn-live{animation:none}}
 @media (max-width:600px){.pn-sep{display:none}.pn-where{display:block}}
+
+/* Pagosa news on Home (Dec 29) */
+.hm-news{list-style:none;margin:6px 0 4px;padding:0}
+.hm-news li{border-top:1px solid var(--line);padding:9px 0}
+.hm-news li:first-child{border-top:0}
+.hm-news a{color:var(--fg);text-decoration:none;font-weight:600;line-height:1.3}
+.hm-news a:hover{text-decoration:underline;color:var(--accent)}
+.hm-news .hn-meta{font-size:12.5px;opacity:.7;margin-top:3px}
+.hm-news .hn-src{font-weight:600}
+
+/* banner "live" dot: white (Dec 29) */
+.pn-live{background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.6);animation-name:pnLiveW}
+header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34,42,.35);box-sizing:content-box}
+@keyframes pnLiveW{0%{box-shadow:0 0 0 0 rgba(255,255,255,.6)}70%{box-shadow:0 0 0 .32em rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+@media (prefers-reduced-motion:reduce){.pn-live{animation:none}}

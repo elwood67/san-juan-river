@@ -1,0 +1,72 @@
+{
+ "checked": "2026-12-30T02:26:58Z",
+ "sources": [
+  {
+   "key": "town",
+   "name": "Town of Pagosa Springs",
+   "home": "https://www.pagosasprings.co.gov/CivicAlerts.aspx",
+   "ok": true,
+   "read": 7,
+   "kept": 7
+  },
+  {
+   "key": "dailypost",
+   "name": "Pagosa Daily Post",
+   "home": "https://pagosadailypost.com/",
+   "ok": true,
+   "read": 12,
+   "kept": 1
+  }
+ ],
+ "items": [
+  {
+   "title": "THEATRE: ‘Frog & Toad’ Final Matinee Today; Then ‘Dirty Dancer’ Tonight",
+   "url": "https://pagosadailypost.com/2026/12/29/theatre-frog-then-dirty-dancer-tonight/",
+   "source": "Pagosa Daily Post",
+   "key": "dailypost",
+   "date": "2026-12-29T12:09:21Z"
+  },
+  {
+   "title": "FEMA Individual Assistance now available to flood-affected Archuleta County residents",
+   "url": "https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=113",
+   "source": "Town of Pagosa Springs",
+   "key": "town",
+   "date": "2026-12-28T18:19:43Z"
+  },
+  {
+   "title": "Happy New Year, Pagosa Springs!",
+   "url": "https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=112",
+   "source": "Town of Pagosa Springs",
+   "key": "town",
+   "date": "2026-12-23T16:29:00Z"
+  },
+  {
+   "title": "Merry Christmas and Happy Holidays, Pagosa Springs!",
+   "url": "https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=111",
+   "source": "Town of Pagosa Springs",
+   "key": "town",
+   "date": "2026-12-23T16:27:20Z"
+  },
+  {
+   "title": "Pagosa Springs Flood Recovery Update: New Resources, Additional Funding, and Continued Progress",
+   "url": "https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=110",
+   "source": "Town of Pagosa Springs",
+   "key": "town",
+   "date": "2026-12-23T16:20:00Z"
+  },
+  {
+   "title": "FRAUD ALERT: Development & Permitting Email Scams",
+   "url": "https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=109",
+   "source": "Town of Pagosa Springs",
+   "key": "town",
+   "date": "2026-12-14T22:16:14Z"
+  },
+  {
+   "title": "Community Forum: Flood Recovery Update | Dec. 16",
+   "url": "https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=108",
+   "source": "Town of Pagosa Springs",
+   "key": "town",
+   "date": "2026-12-14T22:10:00Z"
+  }
+ ]
+}

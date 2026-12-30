@@ -1198,6 +1198,50 @@ if (onPage('today')) $('today').addEventListener('click', e => {
   try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click/' + kind + '/' + slug(name), title: name.trim(), event: true }); } catch (err) { /* counting never blocks the link */ }
 });
 
+/* Pagosa news on Home: headlines and links from news.json, saved by scripts/news.py with each forecast run.
+   Only titles, links, source and date; every headline opens the story on the source's own site. */
+if (onPage('homeNews')) (function () {
+  const URLS = ['https://raw.githubusercontent.com/elwood67/san-juan-river/main/news.json', 'news.json'];
+  const SHOW = 6, MAX = 12, FRESH_D = 14;
+  let items = [], open = false;
+  const dayKey = t => new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(t);
+  function when(t) {
+    const k = dayKey(t), today = dayKey(Date.now()), yest = dayKey(Date.now() - 864e5);
+    if (k === today) return 'Today';
+    if (k === yest) return 'Yesterday';
+    return new Intl.DateTimeFormat('en-US', { timeZone: DEN, weekday: 'short', month: 'short', day: 'numeric' }).format(t);
+  }
+  function render() {
+    const list = items.slice(0, open ? MAX : SHOW);
+    $('hmNews').innerHTML = list.map(i => '<li><a href="' + wxEsc(i.url) + '" target="_blank" rel="noopener" data-src="' + wxEsc(i.key || '') + '">' + wxEsc(i.title) +
+      '</a><div class="hn-meta"><span class="hn-src">' + wxEsc(i.source) + '</span> · ' + when(Date.parse(i.date)) + '</div></li>').join('');
+    const more = $('hmNewsMore'), extra = Math.min(items.length, MAX) - SHOW;
+    more.hidden = extra <= 0;
+    more.textContent = open ? 'Show fewer' : '+ ' + extra + ' more';
+    more.setAttribute('aria-expanded', String(open));
+  }
+  $('hmNewsMore').addEventListener('click', () => { open = !open; render(); });
+  $('hmNews').addEventListener('click', e => {
+    const a = e.target.closest('a[href^="http"]'); if (!a) return;
+    try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: 'click/news/' + (a.dataset.src || 'other') + '/' + slug(a.textContent).slice(0, 60), title: a.textContent.trim(), event: true }); } catch (err) { /* counting never blocks the link */ }
+  });
+  (async () => {
+    for (const u of URLS) {
+      try {
+        const j = JSON.parse(await getText(u + '?t=' + Math.floor(Date.now() / 6e5)));
+        if (!j || !Array.isArray(j.items) || !(Date.now() - Date.parse(j.checked) < 3 * 864e5)) continue;   // a file over 3 days old means the reader stopped
+        const cut = Date.now() - FRESH_D * 864e5;
+        items = j.items.filter(i => i && i.title && /^https?:\/\//.test(i.url) && Date.parse(i.date) >= cut && Date.parse(i.date) <= Date.now() + 36e5)
+          .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+        if (!items.length) return;
+        const names = [...new Set((j.sources || []).filter(s => s.ok !== false || items.some(i => i.key === s.key)).map(s => s.name))];
+        if (names.length) $('hmNewsCap').textContent = 'Headlines from ' + names.join(' and ') + '. Each one opens the full story on its own site.';
+        render(); $('homeNews').hidden = false; return;
+      } catch (e) { /* next source */ }
+    }
+  })();
+})();
+
 function renderOtd(a) {
   const o = a && a.on_this_day, today = new Intl.DateTimeFormat('en-CA', { timeZone: DEN }).format(Date.now());
   const show = !!(o && o.text && o.date === today);   // only on the day it was written for
