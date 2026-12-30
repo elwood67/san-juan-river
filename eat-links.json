@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30T18:37:40Z",
+ "checked": "2026-12-30T18:50:33Z",
  "links": {
   "Alley House Grill": {
    "ok": true,
@@ -40,7 +40,7 @@
   "Black Bart's Brunch": {
    "ok": true,
    "status": 200,
-   "menu": "https://toast.app/",
+   "menu": null,
    "fails": 0,
    "dead": false
   },
@@ -133,7 +133,7 @@
   "Thai Pagosa": {
    "ok": true,
    "status": 200,
-   "menu": "http://toasttab.com/thai-pagosa-565-village-dr",
+   "menu": null,
    "fails": 0,
    "dead": false
   },
@@ -154,7 +154,7 @@
   "Thai Bangkok": {
    "ok": true,
    "status": 200,
-   "menu": "https://www.thaibangkokpagosasprings.com/",
+   "menu": null,
    "fails": 0,
    "dead": false
   },
@@ -268,7 +268,7 @@
   "Beyond the Gates at Keyah Grande": {
    "ok": true,
    "status": 200,
-   "menu": "https://tables.toasttab.com/restaurants/0089acc4-0afd-4518-bf70-fc14f2bd18be/reserve?partySize=2&dateTime=2025-01-27T13:30:00.000-07:00",
+   "menu": null,
    "fails": 0,
    "dead": false
   },
@@ -295,12 +295,12 @@
    "dead": false
   },
   "Los Dos Charros": {
-   "ok": false,
+   "ok": true,
    "status": 403,
    "menu": null,
-   "fails": 1,
+   "fails": 0,
    "dead": false,
-   "error": "HTTP Error 403: Forbidden"
+   "note": "blocks automated checks"
   },
   "Chavolo's Taqueria": {
    "ok": true,
@@ -334,8 +334,8 @@
    "ok": false,
    "status": null,
    "menu": null,
-   "fails": 1,
-   "dead": false,
+   "fails": 2,
+   "dead": true,
    "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1018)>"
   }
  }

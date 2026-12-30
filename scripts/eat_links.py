@@ -11,7 +11,8 @@ Runs with the forecast workflow, but only once a week (it skips if eat-links.jso
     python scripts/eat_links.py --dry      print what it finds; write nothing (implies --force)
 
 Facebook pages are not checked (Facebook blocks automated visits); they always count as fine.
-One request per site, 2 seconds apart, honest User-Agent.
+One request per site, 2 seconds apart, honest User-Agent. A site that answers "forbidden" (it blocks bots) counts as up.
+A site with an expired security certificate counts as failing: visitors' browsers would show a warning page.
 """
 import html, json, re, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
@@ -69,8 +70,14 @@ def find_menu(base, page_html):
         menu_text = re.fullmatch(r'(view |our |see |the |food |full |dinner |lunch |breakfast |brunch |drink |)menus?( & drinks| and drinks|)', t) is not None
         menu_path = re.search(r'/menus?(/|$|\.|-|\?)', pu.path.lower() + ('?' if pu.query else '')) is not None
         menu_host = any(host == h or host.endswith('.' + h) for h in MENU_HOSTS)
+        if not (menu_text or menu_path):
+            continue   # a link on an ordering site is not a menu unless it says so
+        if re.search(r'reserv|booking|datetime=', (pu.path + '?' + pu.query).lower()):
+            continue   # reservation links (they can carry a stale date)
+        if same_site and pu.path in ('', '/') and not pu.query:
+            continue   # a "Menu" link back to the home page is no better than the Website link
         score = (3 if menu_text else 0) + (2 if menu_path else 0) + (1 if menu_host else 0)
-        if score and (same_site or menu_host) and (best is None or score > best[0]):
+        if (same_site or menu_host) and (best is None or score > best[0]):
             best = (score, u.split('#')[0])
     return best[1] if best else None
 
@@ -99,6 +106,16 @@ def check(sites, old, fetcher=fetch, pause=2.0, dry=False):
             out[name] = {'ok': True, 'status': status, 'menu': menu, 'fails': 0, 'dead': False}
             if dry:
                 print(f"  ok    {name}: {'menu ' + menu if menu else 'no menu link found'}")
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 406, 429):   # the site is up; it just turns away automated visitors
+                out[name] = {'ok': True, 'status': e.code, 'menu': prev.get('menu'), 'fails': 0, 'dead': False, 'note': 'blocks automated checks'}
+                if dry:
+                    print(f"  ok    {name}: up, but blocks automated checks (HTTP {e.code}); keeping the Website link")
+            else:
+                fails = int(prev.get('fails', 0)) + 1
+                out[name] = {'ok': False, 'status': e.code, 'menu': prev.get('menu'), 'fails': fails, 'dead': fails >= 2, 'error': str(e)[:140]}
+                if dry:
+                    print(f"  FAIL  {name}: {e} (fail #{fails})")
         except Exception as e:   # one bad site never stops the rest
             fails = int(prev.get('fails', 0)) + 1
             out[name] = {'ok': False, 'status': getattr(e, 'code', None), 'menu': prev.get('menu'), 'fails': fails,
