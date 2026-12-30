@@ -93,7 +93,8 @@ const PT_API = 'https://pagosa-talk.knightspursuit.workers.dev';
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
       $('ptBody').value = ''; $('ptCount').textContent = '0 / 1000'; cancelReply();
-      msg("Thanks! Your post will show up once an admin approves it.");
+      if (j.pending === false) { msg('Posted! Thanks for sharing.'); load(); }   // the Claude moderator approved it on the spot
+      else msg("Thanks! Your post will show up once an admin checks it.");
     } catch (err) { msg(err.message || "Couldn't send. Please try again.", true); }
     busy = false; $('ptSend').disabled = false;
   });
