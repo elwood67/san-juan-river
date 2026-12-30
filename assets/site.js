@@ -1235,7 +1235,7 @@ if (onPage('homeNews')) (function () {
           .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
         if (!items.length) return;
         const names = [...new Set((j.sources || []).filter(s => s.ok !== false || items.some(i => i.key === s.key)).map(s => s.name))];
-        if (names.length) $('hmNewsCap').textContent = 'Headlines from ' + names.join(' and ') + '. Each one opens the full story on its own site.';
+        if (names.length) $('hmNewsCap').textContent = 'Headlines from ' + new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(names) + '. Each one opens the full story on its own site.';
         render(); $('homeNews').hidden = false; return;
       } catch (e) { /* next source */ }
     }

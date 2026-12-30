@@ -10,7 +10,8 @@ workflow calls it before Claude's forecast, and a failure here never stops the f
 Only the headline, the link, the source's name and the date are kept. Nothing from the stories themselves is
 copied: every headline links to the story on the source's own site.
 
-Sources are added only through a feed the publisher offers (RSS), or with the publisher's OK. The Pagosa Springs
+Sources: the Town's and the County's official news, and Pagosa Daily Post. Sources are added only through a feed
+the publisher offers (RSS), or with the publisher's OK. The Pagosa Springs
 SUN has no feed; it goes in once the SUN says yes (see SUN below).
 
 Pagosa Daily Post mixes local news with editorials, humor columns, essays and reprinted state and national
@@ -32,6 +33,8 @@ SOURCES = [
     {'key': 'town', 'name': 'Town of Pagosa Springs', 'home': 'https://www.pagosasprings.co.gov/CivicAlerts.aspx',
      'feed': 'https://www.pagosasprings.co.gov/RSSFeed.aspx?ModID=1&CID=All-newsflash.xml',
      'host': 'pagosasprings.co.gov', 'rule': 'all'},
+    {'key': 'county', 'name': 'Archuleta County', 'home': 'https://www.archuletacounty.gov/community/welcome-to-archuleta-county/news/',
+     'feed': 'https://www.archuletacounty.gov/feed/', 'host': 'archuletacounty.gov', 'rule': 'all'},
     {'key': 'dailypost', 'name': 'Pagosa Daily Post', 'home': 'https://pagosadailypost.com/',
      'feed': 'https://pagosadailypost.com/feed/', 'host': 'pagosadailypost.com', 'rule': 'local'},
 ]
@@ -59,6 +62,7 @@ def parse_feed(xml_text):
     """RSS 2.0 items as dicts: title, link, date (aware datetime or None), cats, desc."""
     if isinstance(xml_text, str):
         xml_text = xml_text.encode('utf-8')   # ElementTree refuses a str that carries an encoding="..." declaration
+    xml_text = xml_text.lstrip(b'\xef\xbb\xbf \t\r\n')   # the County's feed starts with a blank line, which strict XML refuses
     root = ET.fromstring(xml_text)
     out = []
     for it in root.iter('item'):
@@ -91,7 +95,7 @@ def decide(src, it):
     if POLITICS.search(text):
         return False, 'national politics'
     if set(it['cats']) & ALWAYS_CATS:
-        return True, 'local arts and events'
+        return True, 'local events, arts or business'
     if LOCAL.search(text):
         return True, 'names a local place'
     return False, 'not clearly local'
@@ -109,8 +113,16 @@ def merge(old_items, new_items, now):
         by[i['url']] = i          # a new read replaces the old copy (titles sometimes get fixed)
     cut = now - timedelta(days=KEEP_DAYS)
     keep = [i for i in by.values() if i.get('date') and datetime.fromisoformat(i['date'].replace('Z', '+00:00')) >= cut]
-    keep.sort(key=lambda i: i['date'], reverse=True)
-    return keep[:KEEP_MAX]
+    keep.sort(key=lambda i: i['date'])   # oldest first, so the first post of a shared announcement is the one kept
+    seen, out = {}, []
+    for i in keep:   # the Town and the County often post the same announcement word for word: show it once
+        k = re.sub(r'[^a-z0-9]+', ' ', i['title'].lower()).strip()
+        t = datetime.fromisoformat(i['date'].replace('Z', '+00:00'))
+        if k in seen and t - seen[k] < timedelta(days=3):
+            continue   # same headline within 3 days; a weekly "Road Maintenance Update" still shows each week
+        seen[k] = t; out.append(i)
+    out.sort(key=lambda i: i['date'], reverse=True)
+    return out[:KEEP_MAX]
 
 
 def run(dry=False, fetcher=fetch, now=None, old=None):

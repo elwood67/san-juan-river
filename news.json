@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30T02:29:19Z",
+ "checked": "2026-12-30T02:40:09Z",
  "sources": [
   {
    "key": "town",
@@ -8,6 +8,14 @@
    "ok": true,
    "read": 7,
    "kept": 7
+  },
+  {
+   "key": "county",
+   "name": "Archuleta County",
+   "home": "https://www.archuletacounty.gov/community/welcome-to-archuleta-county/news/",
+   "ok": true,
+   "read": 10,
+   "kept": 10
   },
   {
    "key": "dailypost",
@@ -39,6 +47,13 @@
    "source": "Town of Pagosa Springs",
    "key": "town",
    "date": "2026-12-28T18:19:43Z"
+  },
+  {
+   "title": "ARCHULETA COUNTY Road Maintenance Update",
+   "url": "https://www.archuletacounty.gov/2026/12/archuleta-county-road-maintenance-update/",
+   "source": "Archuleta County",
+   "key": "county",
+   "date": "2026-12-23T17:36:48Z"
   },
   {
    "title": "Happy New Year, Pagosa Springs!",
