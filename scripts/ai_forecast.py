@@ -47,7 +47,7 @@ ACTIVITIES = {
     'Sleigh & Wagon Rides': 36, 'Snowmobiling': 38, 'Snowshoeing': 39, 'Theatre': 99, 'Wildlife Viewing': 29, 'Yurt': 30}
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 OUT, LOG = os.path.join(ROOT, 'ai-forecast.json'), os.path.join(ROOT, 'ai-forecast-log.json')
-UA = {'User-Agent': '(Pagosa River & Snow, github.com/elwood67/san-juan-river)', 'Accept': 'application/geo+json'}
+UA = {'User-Agent': '(PagosaNow, pagosanow.com)', 'Accept': 'application/geo+json'}
 MODEL = os.environ.get('AI_MODEL') or 'claude-opus-5-6'
 MAX_TOKENS = 16000   # Opus always thinks before answering, and that thinking counts toward this limit
 

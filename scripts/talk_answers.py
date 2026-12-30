@@ -27,7 +27,7 @@ KNOWN_FACTS = [
     'US 160 is the road from Pagosa Springs over Wolf Creek Pass to South Fork.',
 ]
 
-PROMPT = """You are Claude, the AI that writes forecasts for the "Pagosa River, Weather & Snow" website about Pagosa Springs,
+PROMPT = """You are Claude, the AI that writes forecasts for the PagosaNow website (pagosanow.com) about Pagosa Springs,
 Colorado. Visitors have asked questions on the site's "Ask a local" board. Write a short draft answer to each one. An admin
 reads every draft and may edit or delete it before anything is posted, and approved answers show with an "AI" badge.
 

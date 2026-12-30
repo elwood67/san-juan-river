@@ -1,6 +1,6 @@
 {
- "name": "Pagosa River, Weather & Snow",
- "short_name": "Pagosa Wx",
+ "name": "PagosaNow",
+ "short_name": "PagosaNow",
  "description": "Live San Juan River, weather, radar, roads and snow for Pagosa Springs, Colorado.",
  "start_url": "./",
  "scope": "./",
