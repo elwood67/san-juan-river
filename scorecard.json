@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-29T18:44+00:00",
+ "updated": "2026-12-30T00:49+00:00",
  "rules": {
   "snow_day": 0.5,
   "close": 1.0,
@@ -65,7 +65,7 @@
   {
    "date": "2026-12-29",
    "measured": 0.0,
-   "reports": 12,
+   "reports": 13,
    "calls": {
     "Claude": 0.0,
     "NWS": 0.0,
