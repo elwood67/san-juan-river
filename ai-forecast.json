@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-31T00:48:00Z",
+  "generated": "2026-12-31T11:41:56Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-31T00:26:38+00:00",
-  "afd_issued": "2026-12-30T23:18:00+00:00",
-  "headline": "Dry and mild through New Year's Day, then weekend snow",
+  "nws_updated": "2026-12-31T09:06:57+00:00",
+  "afd_issued": "2026-12-31T05:55:00+00:00",
+  "headline": "Dry and mild through New Year's Day, then snow Saturday",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,14 +18,14 @@
   },
   "confidence": "high",
   "why": [
-    "Every source, from the HRRR to the European, GFS and NWS, shows zero snow in town for the next 48 hours.",
-    "Town air is dry: 39F with a dewpoint of 12F, cloudy skies and 10 mile visibility.",
-    "Nothing is falling upwind; Durango, Cortez and Farmington report clear or mostly clear skies.",
-    "NWS forecasters keep the deeper moisture to the north and west until the weekend storm arrives."
+    "Every source, from the NWS to all four computer models, shows zero snow in town for the next 48 hours.",
+    "Nothing is falling in town or upwind; Durango, Cortez and Farmington all report clear skies with 10 mile visibility.",
+    "Clouds over Pagosa are thin and scattered, and the airport's 21F temperature with a 14F dewpoint shows fairly dry air.",
+    "The weekend storm is still off to the west; the NWS holds snow showers until after 5am Saturday."
   ],
-  "summary": "Tonight drops to around 17 with patchy fog after 1am, which could linger before 10am Thursday. Thursday reaches about 46, and New Year's Day about 51 with light wind in town. Snow showers become likely after 5am Saturday. NWS has 2 to 4 inches possible Saturday and another 2 to 4 Saturday night, though warm air makes totals uncertain. Expect weekend travel to be affected by snow. Sunday cools to about 35, with lows near 10 by Monday night.",
-  "watch_for": "Watch the snow level Saturday; warm southwesterly flow could mix in rain and cut into town totals.",
-  "radar": "Clouds stream over the Four Corners toward Pagosa, but radar shows only scattered specks and no organized snow approaching; low-level snow can be missed here.",
+  "summary": "Today is mostly sunny with a high near 46 and light wind, then a low around 19 tonight. New Year's Day is sunny, near 50. Snow showers arrive before dawn Saturday, with the NWS calling for 2 to 4 inches during the day and 1 to 3 inches Saturday night. Expect a high near 40 Saturday, so early snow could be wet. Weekend travel could turn difficult, especially over the passes. Sunday cools to near 35, and Monday night drops to around 9.",
+  "watch_for": "A Winter Storm Watch has been issued for the eastern San Juans this weekend, and snow levels will decide how much sticks in town.",
+  "radar": "Patchy cloud is streaming over the Four Corners, with only scattered weak echoes over Arizona, New Mexico and Colorado's Front Range, and nothing organized heading for Pagosa.",
   "radar_images": 3,
   "sources": {
     "NWS forecast": {
@@ -54,9 +54,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "Dry through New Year's Day, bigger snow possible Saturday",
+    "headline": "Dry through Friday, then a big windy storm Saturday",
     "confidence": "high",
-    "summary": "No new snow through Friday afternoon, with a steady 44 inch depth at the summit SNOTEL. Highs run 25 Thursday and 28 Friday with a southwest breeze. Saturday looks stormy: NWS has 10 to 14 inches possible, with gusts as high as 55 mph. Totals remain uncertain. CDOT reports oversize loads are prohibited on the pass.",
+    "summary": "No new snow through Friday, with the nearby SNOTEL depth holding at 44 inches. Highs reach near 25 today and 29 Friday with a steady southwest breeze. Snow starts before dawn Saturday; the NWS expects 10 to 14 inches that day, more Saturday night, blowing snow and gusts as high as 50 mph or more.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -97,47 +97,52 @@
     }
   },
   "on_this_day": {
-    "date": "2026-12-30",
-    "label": "December 30",
-    "text": "Pagosa's snowiest December 30 on record brought 10 inches in 1915, while 1909 had the coldest, at -25F. The San Juan is running at 97 cfs this morning, well above the 54 cfs median for the date.",
+    "date": "2026-12-31",
+    "label": "December 31",
+    "text": "December 31 has brought 7 inches of snow to downtown Pagosa twice, in 1941 and 1959. The San Juan is running high for the date at 95 cfs, though short of the 133 cfs daily average reached in 2004 and 2025.",
     "v": 2
   },
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "A chilly evening near 30F by 7 PM suits a long, warm soak.",
+      "why": "A cold morning and a clear, chilly evening make for a good New Year's Eve soak.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "Wolf Creek's summit station holds 44 inches of depth, with no storm in the way before the weekend.",
+      "why": "Mostly sunny at Wolf Creek with a high near 25; no fresh snow, but a 44 inch depth nearby.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
+      "activity": "Scenic Drives",
+      "why": "Mostly sunny and dry today, with mountain views before the weekend storm moves in.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=25"
+    },
+    {
+      "activity": "Photography",
+      "why": "Passing clouds and sunshine over snowy peaks should give good light, especially early and late.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
+    },
+    {
       "activity": "Snowshoeing",
-      "why": "Existing high-country snow and dry weather make for a quiet outing before the weekend storm.",
+      "why": "Dry weather and light mountain breezes, with settled snow up high near Wolf Creek Pass.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
-      "activity": "Cross Country Skiing",
-      "why": "Dry weather and settled snow up high suit a mellow tour; no fresh snow expected yet.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=32"
+      "activity": "Wildlife Viewing",
+      "why": "A calm, cold morning and mostly sunny skies suit watching for wintering animals around the valley.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     },
     {
       "activity": "Galleries",
-      "why": "An easy indoor stop on a cloudy, cool holiday-week day.",
+      "why": "An easy downtown stop while the morning warms up from the teens.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
-    },
-    {
-      "activity": "Wildlife Viewing",
-      "why": "Light wind and good visibility help with spotting winter wildlife around the valley.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     }
   ],
   "now": {
-    "time": "2026-12-30T23:35:00+00:00",
-    "temp_f": 39,
-    "dewpoint_f": 12,
-    "text": "Cloudy"
+    "time": "2026-12-31T10:55:00+00:00",
+    "temp_f": 21,
+    "dewpoint_f": 14,
+    "text": "Partly Cloudy"
   }
 }

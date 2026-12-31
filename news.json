@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-31T00:47:59Z",
+ "checked": "2026-12-31T11:41:54Z",
  "sources": [
   {
    "key": "town",
@@ -12,8 +12,10 @@
   {
    "key": "county",
    "name": "Archuleta County",
-   "ok": false,
-   "error": "HTTP Error 415: Unsupported Media Type"
+   "home": "https://www.archuletacounty.gov/community/welcome-to-archuleta-county/news/",
+   "ok": true,
+   "read": 10,
+   "kept": 10
   },
   {
    "key": "dailypost",
@@ -25,6 +27,13 @@
   }
  ],
  "items": [
+  {
+   "title": "Archuleta County Residents Can Apply for FEMA Disaster Assistance",
+   "url": "https://www.archuletacounty.gov/2026/12/archuleta-county-residents-can-apply-for-fema-disaster-assistance/",
+   "source": "Archuleta County",
+   "key": "county",
+   "date": "2026-12-30T23:45:47Z"
+  },
   {
    "title": "HEALTHY ARCHULETA: Volunteer Your Time and Talents in 2027",
    "url": "https://pagosadailypost.com/2026/12/30/healthy-archuleta-volunteer-your-time-and-talents-in-2027/",
