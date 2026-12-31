@@ -19,7 +19,7 @@
 <meta name="description" content="Pagosa Springs right now: live San Juan River level, weather and radar, Wolf Creek snow, pass cameras, local news, places to eat and Claude's AI forecast.">
 <style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <script>/* old one-page links (…/#powder) go to the new pages */(function(){var m={'#sec-river':'river.html','#flowBox':'river.html#flowBox','#floodmap':'river.html#floodmap','#sec-weather':'weather.html','#weather':'weather.html','#sec-snow':'snow.html','#snowcard':'snow.html#snowcard','#snowmap':'snow.html#snowmap','#avy':'snow.html#avy','#powder':'snow.html#powder','#talk':'talk.html'};var t=m[location.hash];if(t)location.replace(t);})();</script>
-<link rel="stylesheet" href="assets/site.css?v=20261230f">
+<link rel="stylesheet" href="assets/site.css?v=20261231a">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "PagosaNow", "alternateName": ["Pagosa Now", "pagosanow.com"], "url": "https://pagosanow.com/", "description": "Pagosa Springs right now: live San Juan River level, weather and radar, Wolf Creek snow, pass cameras, local news, places to eat and Claude's AI forecast.", "inLanguage": "en-US", "creator": {"@type": "Person", "name": "Dave Tuggle"}}</script>
 </head>
 <body>
@@ -82,8 +82,8 @@
     <div id="hmAlerts"></div>
     <div class="hm-grid">
       <a class="hm-tile" id="hmRiver" href="river.html"><div class="k">The river</div><div class="v" id="hmRiverV">–</div><div class="s" id="hmRiverS">Loading…</div><span class="hm-go">River page →</span></a>
-      <a class="hm-tile" href="weather.html"><div class="k">Claude's call · AI</div><div class="v" id="hmWxV">Loading…</div><div class="s" id="hmWxS"></div><span class="hm-go">Weather &amp; Roads →</span></a>
-      <a class="hm-tile" href="snow.html"><div class="k">Wolf Creek · AI</div><div class="v" id="hmWcV">Loading…</div><div class="s" id="hmWcS"></div><span class="hm-go">Snow &amp; Ski →</span></a>
+      <a class="hm-tile" href="weather.html"><div class="k">Claude's call · AI</div><div class="v" id="hmWxV">Dry and mild through New Year&#39;s Day, then snow Saturday</div><div class="s" id="hmWxS">No snow expected in town in the next 24 h</div><span class="hm-go">Weather &amp; Roads →</span></a>
+      <a class="hm-tile" href="snow.html"><div class="k">Wolf Creek · AI</div><div class="v" id="hmWcV">Dry through Friday, then a big windy storm Saturday</div><div class="s" id="hmWcS">No new snow expected at the ski area in the next 24 h</div><span class="hm-go">Snow &amp; Ski →</span></a>
     </div>
     <div class="wx-road" id="wxRoad" hidden>
       <div class="eyebrow">Wolf Creek Pass road · US 160 · from CDOT, live</div>
@@ -124,11 +124,11 @@
       <p class="ad-msg" id="adMsg" role="status"></p>
     </div>
   </section>
-  <section class="card" id="homeNews" hidden>
+  <section class="card" id="homeNews">
     <div class="eyebrow">Local headlines</div>
     <h2>Pagosa news</h2>
-    <ul class="hm-news" id="hmNews"></ul>
-    <button type="button" class="td-morebtn" id="hmNewsMore" hidden></button>
+    <ul class="hm-news" id="hmNews"><li><a href="https://www.archuletacounty.gov/2026/12/archuleta-county-residents-can-apply-for-fema-disaster-assistance/" target="_blank" rel="noopener" data-src="county">Archuleta County Residents Can Apply for FEMA Disaster Assistance</a><div class="hn-meta"><span class="hn-src">Archuleta County</span> · Wed, Dec 30</div></li><li><a href="https://pagosadailypost.com/2026/12/30/healthy-archuleta-volunteer-your-time-and-talents-in-2027/" target="_blank" rel="noopener" data-src="dailypost">HEALTHY ARCHULETA: Volunteer Your Time and Talents in 2027</a><div class="hn-meta"><span class="hn-src">Pagosa Daily Post</span> · Wed, Dec 30</div></li><li><a href="https://pagosadailypost.com/2026/12/29/theatre-frog-then-dirty-dancer-tonight/" target="_blank" rel="noopener" data-src="dailypost">THEATRE: ‘Frog &amp; Toad’ Final Matinee Today; Then ‘Dirty Dancer’ Tonight</a><div class="hn-meta"><span class="hn-src">Pagosa Daily Post</span> · Tue, Dec 29</div></li><li><a href="https://pagosadailypost.com/2026/12/29/sign-up-now-for-winterfest-2027-events/" target="_blank" rel="noopener" data-src="dailypost">Sign Up Now for ‘WinterFest 2027’ Events</a><div class="hn-meta"><span class="hn-src">Pagosa Daily Post</span> · Tue, Dec 29</div></li><li><a href="https://www.pagosasprings.co.gov/CivicAlerts.aspx?aid=113" target="_blank" rel="noopener" data-src="town">FEMA Individual Assistance now available to flood-affected Archuleta County residents</a><div class="hn-meta"><span class="hn-src">Town of Pagosa Springs</span> · Mon, Dec 28</div></li><li><a href="https://www.archuletacounty.gov/2026/12/archuleta-county-road-maintenance-update/" target="_blank" rel="noopener" data-src="county">ARCHULETA COUNTY Road Maintenance Update</a><div class="hn-meta"><span class="hn-src">Archuleta County</span> · Wed, Dec 23</div></li></ul>
+    <button type="button" class="td-morebtn" id="hmNewsMore">+ 3 more</button>
     <p class="cap" id="hmNewsCap">Headlines link to the full stories on each source's own site.</p>
   </section>
   <section class="card" id="homeReports" hidden>
@@ -136,6 +136,10 @@
     <h2>What locals are seeing</h2>
     <ul class="hm-reports" id="hmReports"></ul>
     <a class="hm-more" href="talk.html">See all, ask a question, or post a report →</a>
+  </section>
+  <section class="card site-about" id="about">
+    <h2>About PagosaNow</h2>
+    <p>PagosaNow is a free local page for Pagosa Springs, Colorado, in one place: the live <a href="river.html">San Juan River level</a> from the USGS gauge in town, <a href="weather.html">Pagosa Springs weather and radar</a>, <a href="weather.html#cams">Wolf Creek Pass road conditions and cameras</a>, the <a href="snow.html">Wolf Creek snow report</a>, <a href="eat.html">places to eat and drink</a>, and <a href="talk.html">Pagosa Talk</a>, where locals post reports and answer questions. Claude, an AI, writes a plain-English forecast three times a day from the National Weather Service and the weather models.</p>
   </section>
 
 
@@ -152,8 +156,8 @@
   </div>
 </div>
 
-<script src="assets/site.js?v=20261230f"></script>
-<script src="assets/talk.js?v=20261230f"></script>
+<script src="assets/site.js?v=20261231a"></script>
+<script src="assets/talk.js?v=20261231a"></script>
 
 <!-- Visit counter (GoatCounter: no cookies) -->
 <script data-goatcounter="https://elwood67.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

@@ -55,9 +55,16 @@ jobs:
         timeout-minutes: 2
         run: python3 scripts/scorecard.py
 
+      - name: Write today's headlines and the Eat & Drink list into the pages as plain HTML (for search engines; never stops the save)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python3 scripts/home_static.py
+          node scripts/eat_static.js
+
       - name: Save it to the repo
         run: |
-          git add ai-forecast.json ai-forecast-log.json
+          git add ai-forecast.json ai-forecast-log.json index.html eat.html
           if [ -f resort-snow.json ]; then git add resort-snow.json; fi
           if [ -f scorecard.json ]; then git add scorecard.json; fi
           if [ -f news.json ]; then git add news.json; fi

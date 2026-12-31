@@ -524,3 +524,8 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 .foot-more[open] summary::before,.cap-more[open] summary::before{content:'▾'}
 .foot-more > div{margin-top:6px}
 .cap-more > .cap{margin-top:4px}
+/* Home: About PagosaNow (plain text for visitors and search engines) */
+.site-about h2{margin:0 0 6px}
+.site-about p{margin:0;font-size:14.5px;line-height:1.55;color:var(--muted)}
+.site-about a{color:var(--accent);font-weight:600;text-decoration:none}
+.site-about a:hover{text-decoration:underline}

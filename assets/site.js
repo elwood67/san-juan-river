@@ -1233,12 +1233,13 @@ if (onPage('homeNews')) (function () {
         const cut = Date.now() - FRESH_D * 864e5;
         items = j.items.filter(i => i && i.title && /^https?:\/\//.test(i.url) && Date.parse(i.date) >= cut && Date.parse(i.date) <= Date.now() + 36e5)
           .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
-        if (!items.length) return;
+        if (!items.length) break;
         const names = [...new Set((j.sources || []).filter(s => s.ok !== false || items.some(i => i.key === s.key)).map(s => s.name))];
         if (names.length) $('hmNewsCap').textContent = 'Headlines from ' + new Intl.ListFormat('en-US', { style: 'long', type: 'conjunction' }).format(names) + '. Each one opens the full story on its own site.';
         render(); $('homeNews').hidden = false; return;
       } catch (e) { /* next source */ }
     }
+    $('homeNews').hidden = true;   // nothing fresh: hide the copy scripts/home_static.py wrote into the page
   })();
 })();
 
