@@ -20,7 +20,7 @@ function build() {
   const fakeFetch = async () => ({ ok: true, json: async () => ({ links }) });
   const document = { getElementById: id => els[id] || null, querySelectorAll: () => [] };
   const src = fs.readFileSync(path.join(ROOT, 'assets', 'eat.js'), 'utf8');
-  new Function('document', 'window', 'fetch', 'URL', src)(document, {}, fakeFetch, URL);
+  new Function('document', 'window', 'fetch', 'URL', src)(document, { EAT_STATIC: true }, fakeFetch, URL);
   return new Promise(res => setTimeout(() => res(els), 50));   // let the menu-upgrade fetch finish and redraw
 }
 

@@ -529,3 +529,13 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 .site-about p{margin:0;font-size:14.5px;line-height:1.55;color:var(--muted)}
 .site-about a{color:var(--accent);font-weight:600;text-decoration:none}
 .site-about a:hover{text-decoration:underline}
+/* Eat & Drink: open now labels */
+.eat-st{display:inline-block;font:600 11.5px var(--mono,monospace);border-radius:999px;padding:1px 8px;margin:2px 0 1px;white-space:nowrap}
+.eat-st.st-open{color:#0b6b3a;background:#d8f3e3}
+.eat-st.st-soon{color:#8a4b00;background:#fde9c8}
+.eat-st.st-closed{color:var(--muted);background:color-mix(in srgb,var(--muted) 14%,transparent)}
+.eat-st.st-away{color:var(--muted);background:transparent;border:1px dashed var(--line)}
+:root[data-theme="dark"] .eat-st.st-open{color:#7fe0a8;background:rgba(40,170,100,.16)}
+:root[data-theme="dark"] .eat-st.st-soon{color:#ffc46b;background:rgba(240,160,40,.16)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .eat-st.st-open{color:#7fe0a8;background:rgba(40,170,100,.16)}:root:not([data-theme="light"]) .eat-st.st-soon{color:#ffc46b;background:rgba(240,160,40,.16)}}
+.eat-none{margin:14px 2px;opacity:.8}
