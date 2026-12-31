@@ -1,13 +1,13 @@
 {
- "checked": "2026-12-31T11:41+00:00",
+ "checked": "2026-12-31T18:43+00:00",
  "resorts": {
   "Wolf Creek": {
    "base": 43,
-   "summit": 52,
+   "summit": 51,
    "label": "Midway",
    "source": "https://wolfcreekski.com/snow-report-page",
-   "reported": "2026-12-30T06:12",
-   "reported_text": "Dec 30, 2026 - 06:12"
+   "reported": "2026-12-31T06:12",
+   "reported_text": "Dec 31, 2026 - 06:12"
   },
   "Purgatory": {
    "base": 24,
@@ -15,11 +15,11 @@
    "source": "https://www.purgatory.ski/snow-report"
   },
   "Telluride": {
-   "base": 33,
+   "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2026-12-31T04:41",
-   "reported_text": "Thursday, December 31, 2026 4:41 am"
+   "reported": "2026-12-31T11:43",
+   "reported_text": "Thursday, December 31, 2026 11:43 am"
   },
   "Red River": {
    "base": 20,
@@ -46,32 +46,32 @@
    "base": 20,
    "label": "Base",
    "source": "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-30T00:00",
-   "reported_text": "December 30, 2026",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
    "date_only": true
   },
   "Vail": {
    "base": 27,
    "label": "Base",
    "source": "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-30T00:00",
-   "reported_text": "December 30, 2026",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
    "date_only": true
   },
   "Beaver Creek": {
    "base": 22,
    "label": "Base",
    "source": "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-30T00:00",
-   "reported_text": "December 30, 2026",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
    "date_only": true
   },
   "Keystone": {
    "base": 18,
    "label": "Base",
    "source": "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-30T00:00",
-   "reported_text": "December 30, 2026",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
    "date_only": true
   }
  },

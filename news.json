@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-31T11:41:54Z",
+ "checked": "2026-12-31T18:44:00Z",
  "sources": [
   {
    "key": "town",
@@ -23,10 +23,38 @@
    "home": "https://pagosadailypost.com/",
    "ok": true,
    "read": 12,
-   "kept": 2
+   "kept": 4
   }
  ],
  "items": [
+  {
+   "title": "Archuleta, Conejos, La Plata, Rio Grande County Residents Can Apply for FEMA Disaster Assistance",
+   "url": "https://pagosadailypost.com/2026/12/31/archuleta-conejos-la-plata-rio-grande-county-residents-can-apply-for-fema-disaster-assistance/",
+   "source": "Pagosa Daily Post",
+   "key": "dailypost",
+   "date": "2026-12-31T12:06:52Z"
+  },
+  {
+   "title": "LIBRARY NEWS: Start Your New Year With a Book About Hope, Caring and Joy",
+   "url": "https://pagosadailypost.com/2026/12/31/library-news-start-your-new-year-with-a-book-about-hope-caring-and-joy/",
+   "source": "Pagosa Daily Post",
+   "key": "dailypost",
+   "date": "2026-12-31T12:04:12Z"
+  },
+  {
+   "title": "King Soopers Invests in Communities Across Colorado, Utah, Wyoming",
+   "url": "https://pagosadailypost.com/2026/12/31/king-soopers-invests-in-communities-across-colorado-utah-wyoming/",
+   "source": "Pagosa Daily Post",
+   "key": "dailypost",
+   "date": "2026-12-31T12:02:23Z"
+  },
+  {
+   "title": "ARCHULETA SENIORS: Wishing Everyone a Happy and Prosperous New Year",
+   "url": "https://pagosadailypost.com/2026/12/31/archuleta-seniors-wishing-everyone-a-happy-and-prosperous-new-year/",
+   "source": "Pagosa Daily Post",
+   "key": "dailypost",
+   "date": "2026-12-31T12:01:59Z"
+  },
   {
    "title": "Archuleta County Residents Can Apply for FEMA Disaster Assistance",
    "url": "https://www.archuletacounty.gov/2026/12/archuleta-county-residents-can-apply-for-fema-disaster-assistance/",
