@@ -1,9 +1,9 @@
 {
-  "generated": "2026-12-30T18:44:08Z",
+  "generated": "2026-12-31T00:48:00Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2026-12-30T17:51:13+00:00",
-  "afd_issued": "2026-12-30T17:19:00+00:00",
-  "headline": "Dry and mild through New Year's Day, snow likely Saturday",
+  "nws_updated": "2026-12-31T00:26:38+00:00",
+  "afd_issued": "2026-12-30T23:18:00+00:00",
+  "headline": "Dry and mild through New Year's Day, then weekend snow",
   "snow": {
     "next24": {
       "low": 0.0,
@@ -18,14 +18,14 @@
   },
   "confidence": "high",
   "why": [
-    "Nothing is falling in town or upwind; Durango, Cortez, Farmington and Telluride all report dry weather with good visibility.",
-    "The air is dry: 36F with a 14F dewpoint in town, so any stray flakes aloft would likely evaporate.",
-    "The NWS, HRRR, model blend, European and GFS all show zero snow for the next two days.",
-    "The weekend storm holds off until late Friday night, beyond this 48-hour window."
+    "Every source, from the HRRR to the European, GFS and NWS, shows zero snow in town for the next 48 hours.",
+    "Town air is dry: 39F with a dewpoint of 12F, cloudy skies and 10 mile visibility.",
+    "Nothing is falling upwind; Durango, Cortez and Farmington report clear or mostly clear skies.",
+    "NWS forecasters keep the deeper moisture to the north and west until the weekend storm arrives."
   ],
-  "summary": "Mostly sunny today with a high near 43 and light wind. Patchy fog is possible after 1am tonight, with a low around 17, and may linger into Thursday morning before a high near 46. New Year's Day warms to near 51. Snow showers become likely before dawn Saturday. The NWS has 2 to 4 inches possible Saturday and another 2 to 4 Saturday night, which could affect weekend travel. Sunday turns colder, near 35, with lows around 10 by Monday night.",
-  "watch_for": "Weekend snow totals are still uncertain because warm southwesterly flow could raise snow levels, so check back before making Saturday travel plans.",
-  "radar": "High clouds stream southeast across Utah and western Colorado, with only scattered, mostly stationary radar specks and no organized snow heading for Pagosa.",
+  "summary": "Tonight drops to around 17 with patchy fog after 1am, which could linger before 10am Thursday. Thursday reaches about 46, and New Year's Day about 51 with light wind in town. Snow showers become likely after 5am Saturday. NWS has 2 to 4 inches possible Saturday and another 2 to 4 Saturday night, though warm air makes totals uncertain. Expect weekend travel to be affected by snow. Sunday cools to about 35, with lows near 10 by Monday night.",
+  "watch_for": "Watch the snow level Saturday; warm southwesterly flow could mix in rain and cut into town totals.",
+  "radar": "Clouds stream over the Four Corners toward Pagosa, but radar shows only scattered specks and no organized snow approaching; low-level snow can be missed here.",
   "radar_images": 3,
   "sources": {
     "NWS forecast": {
@@ -54,9 +54,9 @@
     }
   },
   "wolf_creek": {
-    "headline": "Dry through New Year's Day, then a promising Saturday storm",
+    "headline": "Dry through New Year's Day, bigger snow possible Saturday",
     "confidence": "high",
-    "summary": "No new snow through Friday, with the nearby SNOTEL depth steady at 44 inches. Highs run near 23 today and 28 Friday with a southwest breeze. The NWS has 10 to 14 inches possible Saturday, with gusts as high as 55 mph. Storm track could still change totals.",
+    "summary": "No new snow through Friday afternoon, with a steady 44 inch depth at the summit SNOTEL. Highs run 25 Thursday and 28 Friday with a southwest breeze. Saturday looks stormy: NWS has 10 to 14 inches possible, with gusts as high as 55 mph. Totals remain uncertain. CDOT reports oversize loads are prohibited on the pass.",
     "snow": {
       "next24": {
         "low": 0.0,
@@ -104,45 +104,40 @@
   },
   "picks": [
     {
-      "activity": "Skiing / Snowboarding",
-      "why": "Mostly sunny at Wolf Creek with a high near 23; no fresh snow, but a steady mountain snowpack.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
-    },
-    {
       "activity": "Hot Springs",
-      "why": "Light wind and a cool, dry afternoon make for a comfortable soak.",
+      "why": "A chilly evening near 30F by 7 PM suits a long, warm soak.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
+      "activity": "Skiing / Snowboarding",
+      "why": "Wolf Creek's summit station holds 44 inches of depth, with no storm in the way before the weekend.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
+    },
+    {
       "activity": "Snowshoeing",
-      "why": "The high country holds plenty of settled snow, and today stays dry and mostly sunny.",
+      "why": "Existing high-country snow and dry weather make for a quiet outing before the weekend storm.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
     },
     {
       "activity": "Cross Country Skiing",
-      "why": "Dry weather and good snow depth up high; expect older, settled snow rather than fresh powder.",
+      "why": "Dry weather and settled snow up high suit a mellow tour; no fresh snow expected yet.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=32"
     },
     {
-      "activity": "Photography",
-      "why": "Breaking clouds and snowy peaks should give good light this afternoon.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
+      "activity": "Galleries",
+      "why": "An easy indoor stop on a cloudy, cool holiday-week day.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
     },
     {
       "activity": "Wildlife Viewing",
-      "why": "Light wind and good visibility suit a quiet look for wintering wildlife around the valley.",
+      "why": "Light wind and good visibility help with spotting winter wildlife around the valley.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
-    },
-    {
-      "activity": "Galleries",
-      "why": "An easy indoor stop downtown once temperatures drop after sunset.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
     }
   ],
   "now": {
-    "time": "2026-12-30T17:55:00+00:00",
-    "temp_f": 36,
-    "dewpoint_f": 14,
-    "text": "Mostly Clear"
+    "time": "2026-12-30T23:35:00+00:00",
+    "temp_f": 39,
+    "dewpoint_f": 12,
+    "text": "Cloudy"
   }
 }

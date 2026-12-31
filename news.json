@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30T18:44:06Z",
+ "checked": "2026-12-31T00:47:59Z",
  "sources": [
   {
    "key": "town",
@@ -12,10 +12,8 @@
   {
    "key": "county",
    "name": "Archuleta County",
-   "home": "https://www.archuletacounty.gov/community/welcome-to-archuleta-county/news/",
-   "ok": true,
-   "read": 10,
-   "kept": 10
+   "ok": false,
+   "error": "HTTP Error 415: Unsupported Media Type"
   },
   {
    "key": "dailypost",
