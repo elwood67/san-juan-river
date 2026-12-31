@@ -20,7 +20,7 @@
 // the post simply waits for you. The moderator can be paused from /admin.
 // Claude's drafted answers still always wait for your approval.
 //
-// /api/leads takes "Your business here" inquiries from the Home page: saved for /admin and pinged to Discord.
+// /api/leads takes "Your business here" inquiries from Home and owners' add/change requests from Eat & Drink: saved for /admin and pinged to Discord.
 // /api/roads relays CDOT's Wolf Creek Pass (US 160) road conditions, trimmed and cached 5 minutes.
 
 const BOARDS = { reports: 'Local Reports', ask: 'Ask a Local', chat: 'Community Chat' };
@@ -295,7 +295,8 @@ async function createLead(req, env, h) {
   const name = clean(d.name, 60).replace(/\s+/g, ' ');
   const business = clean(d.business, 80).replace(/\s+/g, ' ');
   const contact = clean(d.contact, 100).replace(/\s+/g, ' ');
-  const message = clean(d.message, 800);
+  const message = clean(d.message, 820);
+  const kind = { add: '🍽️ **Add a place**', change: '✏️ **Listing change**' }[d.kind] || '💼 **Advertising inquiry**';
   if (!name || !business) return json({ error: 'Please add your name and your business.' }, 400);
   if (!/@|\d{3}.*\d{4}/.test(contact)) return json({ error: 'Please add a phone number or email so Dave can reach you.' }, 400);
   if ((message.match(/https?:\/\//gi) || []).length > 2) return json({ error: 'Too many links, please.' }, 400);
@@ -304,7 +305,7 @@ async function createLead(req, env, h) {
   await env.DB.prepare(`INSERT INTO leads (name, business, contact, message, created_at, ip_hash) VALUES (?,?,?,?,?,?)`)
     .bind(name, business, contact, message, Date.now(), h).run();
   const admin = new URL('/admin', req.url).toString();
-  await notify(env, `💼 **Advertising inquiry** from ${name} (${business})\nContact: ${contact}` +
+  await notify(env, `${kind} from ${name} (${business})\nContact: ${contact}` +
     (message ? `\n> ${message.replace(/\n/g, '\n> ').slice(0, 600)}` : '') + `\nSaved on ${admin}`);
   return json({ ok: true });
 }
@@ -639,7 +640,7 @@ button{font:600 14px system-ui;border:0;border-radius:8px;padding:9px 14px;curso
   <div id="msg"></div>
   <h2>Claude moderator</h2>
   <div class="card"><div id="modst" class="meta"></div><button class="plain" id="modbtn" hidden></button></div>
-  <h2>Advertising inquiries (<span id="nl">0</span> new)</h2><div id="leads"></div>
+  <h2>Business requests: ads, new places, changes (<span id="nl">0</span> new)</h2><div id="leads"></div>
   <h2>Waiting for approval (<span id="np">0</span>)</h2><div id="pending"></div>
   <h2>Claude's forecast</h2>
   <div class="card"><button class="ap" id="runfc">Run forecast now</button><div class="meta" id="trig" style="margin-top:8px"></div></div>

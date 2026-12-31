@@ -218,13 +218,20 @@ const PT_MINE = (function () {
   refresh();
 })();
 
-/* "Your business here" on Home: a short inquiry form that goes to the Worker (saved for /admin, pinged to Dave on Discord). */
+/* "Your business here" on Home and "Own a restaurant?" on Eat & Drink: a short form that goes to the Worker (saved for /admin, pinged to Dave on Discord). */
 (function () {
   const spot = document.getElementById('adSpot');
   if (!PT_API || !spot || !window.fetch) return;
   const $ = id => document.getElementById(id);
   const started = Date.now(); let busy = false;
   const gc = path => { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path, title: 'Your business here', event: true }); } catch (e) { /* never blocks */ } };
+  const KINDS = {   // only the Eat & Drink form has the "What do you need?" choice; Home's is always a Featured-spot inquiry
+    add: ['Add my place', 'What you serve, your hours, phone and website…', 'Thanks! Dave will add your place soon.'],
+    change: ['Change my info', 'What should change? New hours, phone, menu link…', "Thanks! Dave will update your listing soon."],
+    feature: ['Featured spot', "What you serve, what you'd like featured, when…", 'Thanks! Dave will get back to you soon.'],
+  };
+  const kind = () => ($('adKind') && KINDS[$('adKind').value]) ? $('adKind').value : 'feature';
+  if ($('adKind')) $('adKind').addEventListener('change', () => { $('adMsgIn').placeholder = KINDS[kind()][1]; });
   function msg(t, err) { $('adMsg').textContent = t; $('adMsg').className = 'ad-msg' + (err ? ' err' : ''); }
   function openForm(on) { $('adForm').hidden = !on; $('adOpen').setAttribute('aria-expanded', String(on)); if (on) { msg(''); $('adName').focus(); } }
   $('adOpen').addEventListener('click', () => { const on = $('adForm').hidden; openForm(on); if (on) gc('click/ad/open'); });
@@ -237,11 +244,13 @@ const PT_MINE = (function () {
     busy = true; $('adSend').disabled = true; msg('Sending…');
     try {
       const r = await fetch(PT_API + '/api/leads', { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ name: $('adName').value, business: $('adBiz').value, contact, message: $('adMsgIn').value, hp: $('adHp').value, t: started }) });
+        body: JSON.stringify({ name: $('adName').value, business: $('adBiz').value, contact, kind: kind(),
+          message: ($('adKind') ? '[' + KINDS[kind()][0] + '] ' : '') + $('adMsgIn').value, hp: $('adHp').value, t: started }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.');
-      $('adForm').reset(); openForm(false); gc('ad/sent');
-      msg('Thanks! Dave will get back to you soon.');
+      const k = kind();
+      $('adForm').reset(); openForm(false); gc(k === 'feature' ? 'ad/sent' : 'ad/sent/' + k);
+      msg(KINDS[k][2]);
     } catch (err) { msg(err.message || "Couldn't send. Please try again.", true); }
     busy = false; $('adSend').disabled = false;
   });

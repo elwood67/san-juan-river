@@ -471,7 +471,7 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 .ad-form{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:10px 14px 4px;margin-top:-6px;background:var(--panel)}
 .ad-form label{display:block;font-size:13px;font-weight:600;margin:6px 0}
 .ad-form label small{font-weight:400;opacity:.7}
-.ad-form input,.ad-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:inherit;font-weight:400;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
+.ad-form input,.ad-form textarea,.ad-form select{display:block;width:100%;box-sizing:border-box;margin-top:3px;font:inherit;font-weight:400;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px}
 .ad-row{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 @media (max-width:600px){.ad-row{grid-template-columns:1fr}}
 .ad-btns{display:flex;gap:8px;align-items:center;margin:8px 0 2px}
