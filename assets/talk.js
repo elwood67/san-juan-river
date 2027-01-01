@@ -226,7 +226,7 @@ const PT_MINE = (function () {
   const started = Date.now(); let busy = false;
   const gc = path => { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path, title: 'Your business here', event: true }); } catch (e) { /* never blocks */ } };
   const KINDS = {   // only the Eat & Drink form has the "What do you need?" choice; Home's is always a Featured-spot inquiry
-    add: ['Add my place', 'What you serve, your hours, phone and website…', 'Thanks! Dave will add your place soon.'],
+    add: ['Add my place', 'What you sell or serve, your hours, phone and website…', 'Thanks! Dave will add your place soon.'],
     change: ['Change my info', 'What should change? New hours, phone, menu link…', "Thanks! Dave will update your listing soon."],
     feature: ['Featured spot', "What you serve, what you'd like featured, when…", 'Thanks! Dave will get back to you soon.'],
   };
