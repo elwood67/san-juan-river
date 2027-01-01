@@ -7,6 +7,8 @@
   if (!root) return;
   // Locals' favorite free spots: [name, lat, lon, note]. Shown as orange pins on the map.
   const SPOTS = [];
+  // Featured private campground on the map: [name, lat, lon, short note].
+  const FEATURED = ["Sportsman's Campground & Mountain Cabins", 37.44968, -107.19440, 'RV sites, tents & cabins, 18 mi up Piedra Road'];
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const slug = s => String(s).toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -59,12 +61,16 @@
           '<br><a href="https://www.google.com/maps/dir/?api=1&destination=' + li.dataset.lat + ',' + li.dataset.lon + '" target="_blank" rel="noopener">Directions</a>')
         .addTo(layer);
     }
+    const f = FEATURED;   // featured private campground: a gold star
+    L.marker([f[1], f[2]], { icon: L.divIcon({ className: 'camp-star', html: '★', iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 500 })
+      .bindPopup('<b>' + esc(f[0]) + '</b><br>Featured · ' + esc(f[3]) + '<br><a href="tel:+19707312300">(970) 731-2300</a> · <a href="https://www.google.com/maps/dir/?api=1&destination=' + f[1] + ',' + f[2] + '" target="_blank" rel="noopener">Directions</a>')
+      .addTo(layer);
     for (const [name, lat, lon, note] of SPOTS)
       L.circleMarker([lat, lon], { radius: 7, weight: 2, color: '#fff', fillColor: '#e07b1a', fillOpacity: 0.95 })
         .bindPopup('<b>' + esc(name) + '</b><br>Free spot' + (note ? '<br>' + esc(note) : '') +
           '<br><a href="https://www.google.com/maps/dir/?api=1&destination=' + lat + ',' + lon + '" target="_blank" rel="noopener">Directions</a>')
         .addTo(layer);
-    if (SPOTS.length) $('campMapCap').textContent = 'Green pins are open campgrounds, gray are closed, orange are free spots locals like.';
+    if (SPOTS.length) $('campMapCap').textContent = 'Green pins are open campgrounds, gray are closed, the star is our featured campground, orange are free spots locals like.';
   }
   function loadMap() {
     const box = $('campMap'); if (!box || map) return;
