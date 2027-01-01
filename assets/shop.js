@@ -7,9 +7,9 @@
   if (!root) return;
   const GROUPS = {
     outdoor: 'Ski, bike & outdoor gear', fish: 'Fishing & hunting', clothing: 'Clothing, boots & shoes', gifts: 'Gifts, souvenirs & rocks',
-    art: 'Art, jewelry & Native American', antiques: 'Antiques, resale & thrift', home: 'Hardware, home & pets',
+    art: 'Art, jewelry & Native American', antiques: 'Antiques, resale & thrift', pets: 'Pets: supplies, daycare & boarding', home: 'Hardware & home',
   };
-  const ICONS = { outdoor: '\u26f7\ufe0f', fish: '\ud83c\udfa3', clothing: '\ud83d\udc62', gifts: '\ud83c\udf81', art: '\ud83c\udfa8', antiques: '\ud83c\udffa', home: '\ud83d\udd28' };
+  const ICONS = { outdoor: '\u26f7\ufe0f', fish: '\ud83c\udfa3', clothing: '\ud83d\udc62', gifts: '\ud83c\udf81', art: '\ud83c\udfa8', antiques: '\ud83c\udffa', pets: '\ud83d\udc15', home: '\ud83d\udd28' };
   const FEATURED = [];
   const PLACES = [
     ['Ski & Bow Rack', '264-2370', 'Ski, bike, fishing & hunting gear, rentals', 'outdoor', 'fish'],
@@ -41,7 +41,9 @@
     ['Humane Society Thrift Store', '', 'Thrift store that supports the animal shelter', 'antiques'],
     ["Terry's Ace Hardware", '731-4022', 'Hardware & home supply', 'home'],
     ['Ponderosa Lumber', '731-4111', 'Lumber, tools, paint, lawn & garden', 'home'],
-    ["Leo's Basecamp for Pets", '', 'Pet food & supplies, self-serve dog wash', 'home'],
+    ['Chow Down Pet Supplies', '507-3000', 'Pet food & supplies, grooming, self-serve dog wash, local delivery, by City Market', 'pets'],
+    ['Doggy Day Care 81147', '264-9111', 'Dog daycare & boarding, in town on Great West Ave. Handy while you ski or soak', 'pets'],
+    ['Paws in the Pines', '507-1027', 'Dog daycare & boarding on 3 fenced acres, 15 minutes from downtown; just a few dogs at a time', 'pets'],
   ];
   /* HOURS: same format as the Eat & Drink page ("Days start-end", 24-hour). None yet: add a shop's hours here once
      they're confirmed; shops without hours get no open/closed label, and "Open now" shows once 8 shops have hours.
@@ -72,7 +74,7 @@
     'Upscale Resale': 'https://www.facebook.com/UpscaleResalePS/',
     "Terry's Ace Hardware": 'http://www.terrysace.com/',
     'Ponderosa Lumber': 'https://sterlinglbr.com/',
-    "Leo's Basecamp for Pets": 'http://www.leosbasecamp.com/',
+    'Chow Down Pet Supplies': 'https://chowdownpetsupplies.com/pagosa-springs/',
   };
   /* SITES:end */
 
