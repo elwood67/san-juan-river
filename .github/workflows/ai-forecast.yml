@@ -55,6 +55,11 @@ jobs:
         timeout-minutes: 2
         run: python3 scripts/scorecard.py
 
+      - name: Camping status (fire restrictions, campgrounds open or closed; never stops the forecast)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 scripts/camp_status.py
+
       - name: Write today's headlines and the Eat & Drink list into the pages as plain HTML (for search engines; never stops the save)
         continue-on-error: true
         timeout-minutes: 2
@@ -65,7 +70,7 @@ jobs:
 
       - name: Save it to the repo
         run: |
-          git add ai-forecast.json ai-forecast-log.json index.html eat.html shop.html
+          git add ai-forecast.json ai-forecast-log.json index.html eat.html shop.html camp.json
           if [ -f resort-snow.json ]; then git add resort-snow.json; fi
           if [ -f scorecard.json ]; then git add scorecard.json; fi
           if [ -f news.json ]; then git add news.json; fi

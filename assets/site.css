@@ -539,3 +539,24 @@ header.hero[data-sky="day"] .pn-live{background:#fff;border:1px solid rgba(19,34
 :root[data-theme="dark"] .eat-st.st-soon{color:#ffc46b;background:rgba(240,160,40,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .eat-st.st-open{color:#7fe0a8;background:rgba(40,170,100,.16)}:root:not([data-theme="light"]) .eat-st.st-soon{color:#ffc46b;background:rgba(240,160,40,.16)}}
 .eat-none{margin:14px 2px;opacity:.8}
+/* Camping page */
+.camp-fire .cf-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.camp-fire .cf-row:first-of-type{border-top:0}
+.camp-fire .cf-row b{font-weight:600}.camp-fire .cf-row small{color:var(--muted);margin-left:4px}
+.camp-fire .cf-text{margin:4px 0 2px}.camp-fire .cf-meta{margin:0;font-size:12.5px;color:var(--muted)}
+.cf-badge{flex:0 0 auto;min-width:108px;text-align:center;font:700 12px var(--mono,monospace);border-radius:8px;padding:6px 8px;margin-top:2px}
+.cf-badge.cf-none{color:#0b6b3a;background:#d8f3e3}
+.cf-badge.cf-s1{color:#8a4b00;background:#fde9c8}
+.cf-badge.cf-s2{color:#fff;background:#c0392b}
+.cf-badge.cf-unk{color:var(--muted);border:1px dashed var(--line)}
+:root[data-theme="dark"] .cf-badge.cf-none{color:#7fe0a8;background:rgba(40,170,100,.16)}
+:root[data-theme="dark"] .cf-badge.cf-s1{color:#ffc46b;background:rgba(240,160,40,.16)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cf-badge.cf-none{color:#7fe0a8;background:rgba(40,170,100,.16)}:root:not([data-theme="light"]) .cf-badge.cf-s1{color:#ffc46b;background:rgba(240,160,40,.16)}}
+@media (max-width:520px){.camp-fire .cf-row{flex-direction:column;gap:6px}.cf-badge{min-width:0}}
+.camp-rules{margin:6px 0 10px;padding-left:20px}.camp-rules li{margin:4px 0}
+.camp-map{height:340px;border-radius:12px;overflow:hidden;margin:12px 0 6px;border:1px solid var(--line);background:#e9e6dc}
+.leaflet-tooltip.camp-town{background:rgba(255,255,255,.92);color:#14231f;border:0;box-shadow:0 1px 3px rgba(0,0,0,.35);font:600 12px/1.2 var(--body,sans-serif);padding:2px 6px}
+.leaflet-tooltip.camp-town::before{display:none}
+.camp .eat-h,.camp-fire .eat-h,.camp-free .eat-h,.camp-links .eat-h{margin-top:0}
+.camp-free p a,.camp-fire .cf-text a,.camp-fire .cf-meta a{color:var(--accent);font-weight:600;text-decoration:none}
+.camp-free p a:hover,.camp-fire a:hover{text-decoration:underline}

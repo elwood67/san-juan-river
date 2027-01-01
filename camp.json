@@ -1,0 +1,59 @@
+{
+ "checked": "2027-01-01T04:28:45Z",
+ "fire": {
+  "forest": {
+   "level": "none",
+   "text": "The San Juan National Forest currently has NO FIRE RESTRICTIONS, effective Wednesday, September 15 at 12:01 a.m.",
+   "url": "https://www.fs.usda.gov/r02/sanjuan/fire/info",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "county": {
+   "level": "stage1",
+   "text": "Archuleta County is in Stage 1 Fire Restrictions. Restrictions are in effect at 06:00 PM on Monday July 6, 2026",
+   "url": "https://sheriff.archuletacounty.gov/divisions/emergency-operations/fire-updates-and-information/",
+   "checked": "2027-01-01T04:28:45Z"
+  }
+ },
+ "campgrounds": {
+  "blanco-river-group-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "bridge-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "cimarrona-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "east-fork-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "lower-piedra-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "palisades-horse-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "teal-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "ute-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "west-fork-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  },
+  "williams-creek-campground": {
+   "status": "closed",
+   "checked": "2027-01-01T04:28:45Z"
+  }
+ }
+}
