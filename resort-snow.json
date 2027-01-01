@@ -1,14 +1,6 @@
 {
- "checked": "2027-01-01T11:41+00:00",
+ "checked": "2027-01-01T18:43+00:00",
  "resorts": {
-  "Wolf Creek": {
-   "base": 43,
-   "summit": 51,
-   "label": "Midway",
-   "source": "https://wolfcreekski.com/snow-report-page",
-   "reported": "2026-12-31T06:12",
-   "reported_text": "Dec 31, 2026 - 06:12"
-  },
   "Purgatory": {
    "base": 24,
    "label": "Base",
@@ -18,16 +10,16 @@
    "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2027-01-01T04:41",
-   "reported_text": "Friday, January 1, 2027 4:41 am"
+   "reported": "2027-01-01T11:43",
+   "reported_text": "Friday, January 1, 2027 11:43 am"
   },
   "Red River": {
-   "base": 20,
-   "base_hi": 26,
+   "base": 26,
    "label": "Base",
-   "source": "https://www.redriverskiarea.com/winter/winter-mountain/snow-report/",
-   "reported": "2026-12-31T05:58",
-   "reported_text": "05:58 AM, December 31, 2026"
+   "source": "https://skinewmexico.com/snow-report/red-river-ski",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
+   "date_only": true
   },
   "Angel Fire": {
    "base": 30,
@@ -46,34 +38,39 @@
    "base": 20,
    "label": "Base",
    "source": "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-31T00:00",
-   "reported_text": "December 31, 2026",
+   "reported": "2027-01-01T00:00",
+   "reported_text": "January 01, 2027",
    "date_only": true
   },
   "Vail": {
    "base": 27,
    "label": "Base",
    "source": "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-31T00:00",
-   "reported_text": "December 31, 2026",
+   "reported": "2027-01-01T00:00",
+   "reported_text": "January 01, 2027",
    "date_only": true
   },
   "Beaver Creek": {
    "base": 22,
    "label": "Base",
    "source": "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-31T00:00",
-   "reported_text": "December 31, 2026",
+   "reported": "2027-01-01T00:00",
+   "reported_text": "January 01, 2027",
    "date_only": true
   },
   "Keystone": {
    "base": 18,
    "label": "Base",
    "source": "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
-   "reported": "2026-12-31T00:00",
-   "reported_text": "December 31, 2026",
+   "reported": "2027-01-01T00:00",
+   "reported_text": "January 01, 2027",
    "date_only": true
   }
  },
- "failed": {}
+ "failed": {
+  "Wolf Creek": [
+   "https://wolfcreekski.com/snow-report-page: no snow depth found on the page",
+   "https://wolfcreekski.com/wcs-snow-report/: no snow depth found on the page"
+  ]
+ }
 }

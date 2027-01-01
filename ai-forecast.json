@@ -1,101 +1,59 @@
 {
-  "generated": "2027-01-01T11:41:58Z",
+  "generated": "2027-01-01T18:44:08Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2027-01-01T10:26:53+00:00",
-  "afd_issued": "2027-01-01T05:57:00+00:00",
-  "headline": "Sunny and mild today, then snow showers Saturday into Saturday night",
+  "nws_updated": "2027-01-01T17:02:02+00:00",
+  "afd_issued": "2027-01-01T17:53:00+00:00",
+  "headline": "Sunny and mild today, then a snowy Saturday in town",
   "snow": {
     "next24": {
       "low": 0.0,
-      "best": 0.0,
-      "high": 0.0
+      "best": 0.4,
+      "high": 0.7
     },
     "next48": {
-      "low": 1.5,
-      "best": 3.5,
-      "high": 5.5
+      "low": 2.0,
+      "best": 3.8,
+      "high": 5.2
     }
   },
   "confidence": "medium",
   "why": [
-    "Nothing is falling in Pagosa, Durango, Cortez, Farmington or Telluride, and every source shows zero for the next 24 hours.",
-    "All sources bring snow Saturday: the HRRR, European and GFS sit close to 3 inches, with the NWS and its blend higher.",
-    "Saturday's high near 38 favors wet, slow-to-stack snow in town, so I lean toward the lower group.",
-    "NWS Grand Junction notes totals trending down across the southern San Juan foothills, and the storm is moving quickly."
+    "Skies are clear from Pagosa to Durango, Cortez, Farmington and Telluride, with wide temperature and dewpoint gaps, so nothing falls today.",
+    "All sources hold the first 24 hours under an inch, with the main snow coming Saturday into Saturday night.",
+    "Two-day totals agree fairly well, from 3.2 inches on the European to 5.2 from the NWS.",
+    "Saturday's high near 38 means wet, slow-to-stick snow at midday, so I'm shading below the NWS total."
   ],
-  "summary": "New Year's Day is sunny with a high near 50 and light wind. Snow showers could start before dawn Saturday, becoming steady by late morning, with a high near 38 and gusts as high as 35 mph. Snow continues Saturday night with a low around 22, so roads could turn slushy, then icy. Sunday brings a few morning showers and a high near 36. Sunday and Monday nights drop to around 11. Sunshine builds through midweek, reaching 46 on Wednesday.",
-  "watch_for": "Saturday afternoon temperatures: a little warmer means slush or some rain in town, a little colder means totals near the top of my range.",
-  "radar": "Bands of cloud stretch from Arizona northeast into southwest Colorado, with only scattered specks on radar and no organized snow heading for Pagosa yet.",
+  "summary": "Enjoy today: sunny with a high near 50. Snow showers arrive around 5 AM Saturday and continue into Saturday night, with a high near 38 and southwest gusts as high as 30 mph. Roads may be wet or slushy at first, then turn slick as it cools to around 22. Sunday brings a few leftover showers and a high near 36. Sunday and Monday nights drop to around 11. Sunshine returns Tuesday, with highs near 41, then 46 on Wednesday.",
+  "watch_for": "Watch Saturday's temperature: a little extra warmth means slush or some rain mixing in, while earlier cooling would help snow pile up.",
+  "radar": "Cloud bands stretch from northern Arizona and Utah into western Colorado, while Pagosa stays clear of organized echoes; the scattered radar specks nearby look light and disorganized.",
   "radar_images": 3,
   "sources": {
     "NWS forecast": {
-      "snow24": 0.0,
-      "snow48": 4.9
+      "snow24": 0.2,
+      "snow48": 5.2
     },
     "HRRR (short-range, high-detail)": {
-      "snow24": 0.0,
-      "snow48": 3.4,
-      "water48": 0.5
+      "snow24": 0.7,
+      "snow48": 4.1,
+      "water48": 0.6
     },
     "NWS model blend": {
-      "snow24": 0.0,
-      "snow48": 5.8,
-      "water48": 0.7
+      "snow24": 0.4,
+      "snow48": 4.9,
+      "water48": 0.5
     },
     "European": {
-      "snow24": 0.0,
+      "snow24": 0.5,
       "snow48": 3.2,
       "water48": 0.5
     },
     "GFS": {
-      "snow24": 0.0,
-      "snow48": 3.1,
+      "snow24": 0.4,
+      "snow48": 4.1,
       "water48": 1.0
     }
   },
-  "wolf_creek": {
-    "headline": "Dry today, then a windy, heavy snowfall Saturday",
-    "confidence": "medium",
-    "summary": "No new snow today, with sun, a high near 29 and a steady 44 inch depth at the SNOTEL. Heavy, wind-driven snow arrives Saturday, with gusts as high as 50 mph and wind chills as low as -13. Snow tapers Sunday morning with a high near 19. Models split widely on totals.",
-    "snow": {
-      "next24": {
-        "low": 0.0,
-        "best": 0.0,
-        "high": 0.0
-      },
-      "next48": {
-        "low": 8.0,
-        "best": 13.0,
-        "high": 18.0
-      }
-    },
-    "sources": {
-      "NWS forecast": {
-        "snow24": 0.0,
-        "snow48": 17.8
-      },
-      "HRRR (short-range, high-detail)": {
-        "snow24": 0.0,
-        "snow48": 6.2,
-        "water48": 0.9
-      },
-      "NWS model blend": {
-        "snow24": 0.0,
-        "snow48": 18.8,
-        "water48": 1.3
-      },
-      "European": {
-        "snow24": 0.0,
-        "snow48": 7.2,
-        "water48": 1.0
-      },
-      "GFS": {
-        "snow24": 0.0,
-        "snow48": 9.2,
-        "water48": 1.3
-      }
-    }
-  },
+  "wolf_creek": null,
   "on_this_day": {
     "date": "2027-01-01",
     "label": "January 1",
@@ -105,44 +63,44 @@
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "A cold, clear morning makes for good steam, and a sunny afternoon suits a long New Year's soak.",
+      "why": "A relaxed New Year's Day soak under sunny skies, with light wind and a high near 50.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
-      "activity": "Skiing / Snowboarding",
-      "why": "Sunny at Wolf Creek with a high near 29, ahead of Saturday's wind and heavy snow.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
-    },
-    {
       "activity": "Scenic Drives",
-      "why": "Sunshine and dry weather today give the best mountain views before Saturday's storm.",
+      "why": "Sunshine and wide-open mountain views today, ahead of Saturday's snow showers.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=25"
     },
     {
       "activity": "Photography",
-      "why": "Clear morning light on snowy peaks, with some high cloud possible for added color.",
+      "why": "Clear skies and ten-mile visibility give crisp mountain views before clouds move in.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
     },
     {
-      "activity": "Snowshoeing",
-      "why": "Dry weather and an established snowpack up high, before strong wind and new snow arrive Saturday.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
-    },
-    {
       "activity": "Wildlife Viewing",
-      "why": "Light wind and sunshine make it a pleasant day to look for wintering elk, deer and eagles.",
+      "why": "Clear, calm winter weather makes for pleasant viewing, especially toward evening.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     },
     {
       "activity": "Running",
-      "why": "Light wind and a high near 50 make for a mild New Year's afternoon run.",
+      "why": "Light wind and afternoon temperatures in the 40s make this a comfortable winter day to run.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=24"
+    },
+    {
+      "activity": "City Parks",
+      "why": "Mild, sunny and dry this afternoon, a good time to get outside before snow arrives.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=134"
+    },
+    {
+      "activity": "Skiing / Snowboarding",
+      "why": "A sunny, mild holiday for turns, with fresh snow not expected until Saturday.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     }
   ],
   "now": {
-    "time": "2027-01-01T11:15:00+00:00",
+    "time": "2027-01-01T17:55:00+00:00",
     "temp_f": null,
-    "dewpoint_f": null,
-    "text": ""
+    "dewpoint_f": 23,
+    "text": "Clear"
   }
 }
