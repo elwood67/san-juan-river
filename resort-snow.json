@@ -1,5 +1,5 @@
 {
- "checked": "2027-01-01T00:47+00:00",
+ "checked": "2027-01-01T11:41+00:00",
  "resorts": {
   "Wolf Creek": {
    "base": 43,
@@ -18,8 +18,8 @@
    "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2026-12-31T17:47",
-   "reported_text": "Thursday, December 31, 2026 5:47 pm"
+   "reported": "2027-01-01T04:41",
+   "reported_text": "Friday, January 1, 2027 4:41 am"
   },
   "Red River": {
    "base": 20,
@@ -35,26 +35,45 @@
    "source": "https://www.angelfireresort.com/snow-report"
   },
   "Taos Ski Valley": {
-   "base": 32,
+   "base": 31,
    "label": "Base",
    "source": "https://skinewmexico.com/snow-report/taos-ski-valley-snow-report",
-   "reported": "2026-12-30T00:00",
-   "reported_text": "December 30, 2026",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
+   "date_only": true
+  },
+  "Breckenridge": {
+   "base": 20,
+   "label": "Base",
+   "source": "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
+   "date_only": true
+  },
+  "Vail": {
+   "base": 27,
+   "label": "Base",
+   "source": "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
+   "date_only": true
+  },
+  "Beaver Creek": {
+   "base": 22,
+   "label": "Base",
+   "source": "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
+   "date_only": true
+  },
+  "Keystone": {
+   "base": 18,
+   "label": "Base",
+   "source": "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx",
+   "reported": "2026-12-31T00:00",
+   "reported_text": "December 31, 2026",
    "date_only": true
   }
  },
- "failed": {
-  "Breckenridge": [
-   "https://www.breckenridge.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)>"
-  ],
-  "Vail": [
-   "https://www.vail.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)>"
-  ],
-  "Beaver Creek": [
-   "https://www.beavercreek.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)>"
-  ],
-  "Keystone": [
-   "https://www.keystoneresort.com/the-mountain/mountain-conditions/snow-and-weather-report.aspx: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl.c:1081)>"
-  ]
- }
+ "failed": {}
 }
