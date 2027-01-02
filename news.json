@@ -1,19 +1,21 @@
 {
- "checked": "2027-01-01T18:44:07Z",
+ "checked": "2027-01-02T00:48:11Z",
  "sources": [
   {
    "key": "town",
    "name": "Town of Pagosa Springs",
    "home": "https://www.pagosasprings.co.gov/CivicAlerts.aspx",
    "ok": true,
-   "read": 7,
-   "kept": 7
+   "read": 6,
+   "kept": 6
   },
   {
    "key": "county",
    "name": "Archuleta County",
-   "ok": false,
-   "error": "HTTP Error 415: Unsupported Media Type"
+   "home": "https://www.archuletacounty.gov/community/welcome-to-archuleta-county/news/",
+   "ok": true,
+   "read": 10,
+   "kept": 10
   },
   {
    "key": "dailypost",

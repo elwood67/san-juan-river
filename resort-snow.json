@@ -1,6 +1,14 @@
 {
- "checked": "2027-01-01T18:43+00:00",
+ "checked": "2027-01-02T00:47+00:00",
  "resorts": {
+  "Wolf Creek": {
+   "base": 43,
+   "summit": 51,
+   "label": "Midway",
+   "source": "https://wolfcreekski.com/snow-report-page",
+   "reported": "2027-01-01T06:01",
+   "reported_text": "Jan 01, 2027 - 06:01"
+  },
   "Purgatory": {
    "base": 24,
    "label": "Base",
@@ -10,8 +18,8 @@
    "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2027-01-01T11:43",
-   "reported_text": "Friday, January 1, 2027 11:43 am"
+   "reported": "2027-01-01T17:48",
+   "reported_text": "Friday, January 1, 2027 5:48 pm"
   },
   "Red River": {
    "base": 26,
@@ -67,10 +75,5 @@
    "date_only": true
   }
  },
- "failed": {
-  "Wolf Creek": [
-   "https://wolfcreekski.com/snow-report-page: no snow depth found on the page",
-   "https://wolfcreekski.com/wcs-snow-report/: no snow depth found on the page"
-  ]
- }
+ "failed": {}
 }
