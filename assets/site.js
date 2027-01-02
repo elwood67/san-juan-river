@@ -1953,6 +1953,9 @@ if (onPage('powder')) PB.init();
    Frames load only when a button is pressed; a box shows progress, and the loop starts once its frames are in. */
 const RADAR = (() => {
   const HOME = [37.05, -107.45], ZOOM = 7;   // a little west and south of Pagosa, where most storms come from
+  // The forecast loop zooms out to this view (Arizona, Utah, New Mexico) so storms can be seen coming; Stop puts the map back.
+  const FUT_VIEW = [36.5, -108.9], FUT_ZOOM = 6;
+  let before = null;   // the view before the forecast zoomed out
   // Radar: NOAA nowCOAST's NWS radar mosaic (WMS with about 8 hours of history, a picture every few minutes). It is fast and
   // steady; Iowa State's radar service, used before Dec 29 2026, stalled and came back blank at times.
   const NC_RADAR = 'https://nowcoast.noaa.gov/geoserver/observations/weather_radar/wms', NC_LAYER = 'base_reflectivity_mosaic';
@@ -1970,7 +1973,7 @@ const RADAR = (() => {
   const MODES = {
     hour: { label: 'Last hour', step: 5, span: 55, ms: 500 },     // 12 frames from the tile cache
     three: { label: 'Last 3 hours', step: 10, span: 180, ms: 380 }, // 19 frames from the history service
-    future: { label: 'Next 12 hours', step: 30, span: 720, ms: 450 }, // HRRR model's simulated radar, 30-minute frames
+    future: { label: 'Next 12 hours', step: 60, span: 720, ms: 650 }, // HRRR model's simulated radar, hourly frames (13)
   };
   // Future cast: the HRRR computer model's simulated radar (runs every hour, up to 18 h ahead), as IEM tiles. Not a measurement.
   const HRRR = f => 'https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/hrrr::REFD-F' + String(f).padStart(4, '0') + '-0/{z}/{x}/{y}.png';
@@ -2040,13 +2043,15 @@ const RADAR = (() => {
   const latestText = () => label(latest) + (clouds && satLive ? satNote(satTimes[satTimes.length - 1]) : '');
   function showLatest() {
     mode = null; run++; clearFrames(); setButtons(); loadBox(null);
+    if (before && map.getZoom() === FUT_ZOOM && map.getCenter().distanceTo(FUT_VIEW) < 5000) map.setView(before[0], before[1], { animate: false });
+    before = null;   // if they moved the map during the forecast, leave it where they put it
     if (live) live.setOpacity(0.72);
     if (satLive) satLive.setOpacity(clouds ? SAT_OP : 0);
     $('rdTime').textContent = latestText(); $('rdTime').classList.remove('fut');
   }
   // Progress of one layer, 0 to 1: map pieces done / started for a tiled layer, 0 or 1 for a single picture. Resolves when done
   // (or after 45 s, so a stuck piece can't hold the loop forever).
-  function track(layer, onChange) {
+  function track(layer, onChange, wait = 45000) {
     const p = { frac: 0 };
     p.done = new Promise(res => {
       let started = 0, done = 0, over = false;
@@ -2057,7 +2062,7 @@ const RADAR = (() => {
         layer.on('tileload tileerror', () => { done++; p.frac = started ? Math.min(0.99, done / started) : 0; onChange(); });
         layer.once('load', fin);
       }
-      setTimeout(fin, 45000);
+      setTimeout(fin, wait);
     });
     return p;
   }
@@ -2066,13 +2071,15 @@ const RADAR = (() => {
     const M = MODES[key], my = ++run;
     clearFrames(); mode = key; setButtons(true);
     loadBox('Loading the ' + M.label.toLowerCase() + '…', 0, 0);
+    if (key !== 'future' && before) { if (map.getZoom() === FUT_ZOOM && map.getCenter().distanceTo(FUT_VIEW) < 5000) map.setView(before[0], before[1], { animate: false }); before = null; }
+    if (key === 'future' && !before && map.getZoom() > FUT_ZOOM) { before = [map.getCenter(), map.getZoom()]; map.setView(FUT_VIEW, FUT_ZOOM, { animate: false }); }
     cover = map.getBounds().pad(0.3);
     if (key === 'future') {
       $('rdNote').textContent = 'Finding the latest model run…';
       const init = await hrrrRun();
       if (my !== run) return;
       if (!init) { $('rdNote').textContent = 'The forecast radar isn\'t available right now.'; mode = null; setButtons(); loadBox(null); return; }
-      // model minutes from the first 15-minute step after now, every 30 min, up to 12 h ahead and the model's 18 h limit
+      // model minutes from the first 15-minute step after now, every hour, up to 12 h ahead and the model's 18 h limit
       const f0 = Math.ceil((Date.now() - init) / 9e5) * 15, out = [];
       for (let f = Math.max(0, f0); f <= Math.min(1080, f0 + M.span); f += M.step) out.push(f);
       frames = out.map(f => ({ fut: init + f * 6e4, layer: L.tileLayer(HRRR(f) + '?run=' + init, { ...opts, attribution: ATTR_F }).addTo(map) }));
@@ -2096,7 +2103,7 @@ const RADAR = (() => {
     };
     const slowTimer = setTimeout(() => { slow = true; update(); }, 12000);
     await Promise.all(frames.map(f => {
-      const ps = [track(f.layer, update)].concat(f.cloud ? [track(f.cloud, update)] : []);
+      const ps = [track(f.layer, update, key === 'future' ? 25000 : 45000)].concat(f.cloud ? [track(f.cloud, update)] : []);
       parts.push(...ps);
       return Promise.all(ps.map(p => p.done)).then(() => { ready++; update(); });
     }).concat([Promise.resolve(update())]));
@@ -2129,7 +2136,8 @@ const RADAR = (() => {
     if (live) map.removeLayer(live);
     live = L.tileLayer.wms(NC_RADAR, { ...opts, layers: NC_LAYER, format: 'image/png', transparent: true, opacity: mode ? 0 : 0.72, ...(latest ? { time: isoZ(latest) } : {}) }).addTo(map);
     await refreshClouds();
-    if (mode) { const k = mode; mode = null; play(k); } else $('rdTime').textContent = latestText();
+    // a running loop restarts with new frames, except the forecast: the model only runs hourly and its frames stay good
+    if (mode && mode !== 'future') { const k = mode; mode = null; play(k); } else if (!mode) $('rdTime').textContent = latestText();
   }
   async function refreshClouds() {   // the latest cloud picture, when clouds are on
     if (satLive) { map.removeLayer(satLive); satLive = null; }
@@ -2159,9 +2167,9 @@ const RADAR = (() => {
         if (mode && cover && frames.some(f => f.layer instanceof L.ImageOverlay || f.cloud) && !cover.contains(map.getBounds())) { const k = mode; mode = null; play(k); }
       }, 700); });
       L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 16, maxZoom: 11, className: 'rm-base', attribution: 'USGS The National Map' }).addTo(map);
-      for (const [n, la, lo, dir] of [['Pagosa Springs', 37.2695, -107.0098, 'right'], ['Wolf Creek Pass', 37.483, -106.802, 'right'], ['Durango', 37.2753, -107.8801, 'left']])
+      for (const [n, la, lo, dir] of [['Pagosa Springs', 37.2695, -107.0098, 'bottom'], ['Wolf Creek Pass', 37.483, -106.802, 'top'], ['Durango', 37.2753, -107.8801, 'left']])
         L.circleMarker([la, lo], { radius: n === 'Pagosa Springs' ? 6 : 4, color: '#14231f', weight: 2, fillColor: n === 'Pagosa Springs' ? '#f6c344' : '#fff', fillOpacity: 1 })
-          .addTo(map).bindTooltip(n, { permanent: true, direction: dir, className: 'rm-town', offset: dir === 'left' ? [-6, 0] : [6, 0] });
+          .addTo(map).bindTooltip(n, { permanent: true, direction: dir, className: 'rm-town', offset: dir === 'left' ? [-6, 0] : dir === 'top' ? [0, -6] : dir === 'bottom' ? [0, 6] : [6, 0] });
       await refresh();
       $('rdNote').textContent = 'Drag to move; pinch or + / − to zoom.';
       setInterval(() => { if (!document.hidden) refresh(); }, 3e5);
@@ -2169,7 +2177,7 @@ const RADAR = (() => {
   }
   function init() {
     for (const b of document.querySelectorAll('#radar [data-mode]')) b.addEventListener('click', () => { if (map) play(b.dataset.mode); });
-    $('rdHome').addEventListener('click', () => { if (map) map.setView(HOME, ZOOM); });
+    $('rdHome').addEventListener('click', () => { if (map) { before = null; map.setView(HOME, ZOOM); } });
     $('rdClouds').setAttribute('aria-pressed', String(clouds)); $('rdClouds').textContent = clouds ? '☁ Clouds on' : '☁ Clouds';
     $('rdClouds').addEventListener('click', () => { if (map) toggleClouds(); });
     if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es.some(e => e.isIntersecting)) { o.disconnect(); start(); } }, { rootMargin: '300px' }).observe($('radar'));
