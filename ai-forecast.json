@@ -1,143 +1,143 @@
 {
-  "generated": "2027-01-02T00:48:25Z",
+  "generated": "2027-01-02T11:41:57Z",
   "model": "claude-opus-5-6",
-  "nws_updated": "2027-01-01T23:01:55+00:00",
-  "afd_issued": "2027-01-01T23:58:00+00:00",
-  "headline": "Dry tonight, then wet snow showers Saturday with modest town totals",
+  "nws_updated": "2027-01-02T09:06:13+00:00",
+  "afd_issued": "2027-01-02T05:44:00+00:00",
+  "headline": "Dry start, then wet snow showers today into tonight",
   "snow": {
     "next24": {
-      "low": 0.5,
-      "best": 1.5,
-      "high": 2.8
+      "low": 1.0,
+      "best": 2.5,
+      "high": 4.5
     },
     "next48": {
-      "low": 1.1,
-      "best": 2.8,
-      "high": 4.7
+      "low": 1.0,
+      "best": 2.5,
+      "high": 4.5
     }
   },
   "confidence": "medium",
   "why": [
-    "Nothing is falling in town or upwind this evening; Durango, Cortez and Farmington all report clear skies and very dry low-level air.",
-    "Saturday's high near 41 means daytime snow may turn wet, mix with rain or melt on contact, trimming what piles up.",
-    "All sources bring snow, but the HRRR shows only 1.1 inches over 48 hours while the others show 3.5 or more.",
-    "Colder air Saturday night, with a low around 21, should help snow stick better before showers fade Sunday morning."
+    "Nothing is falling in town yet: 10 mile visibility, high cloud, and 34F with an 18F dewpoint, so early flakes may evaporate.",
+    "Durango, Cortez and Farmington are mild, dry and mostly clear, so the steadier snow still has to arrive.",
+    "Every source brings snow within 24 hours, from 2.3 inches on the GFS to 4.5 from the NWS.",
+    "Town is running warmer than the NWS hourly forecast, and a high near 40 favors wet, slushy snow that settles or mixes with rain."
   ],
-  "summary": "Tonight stays dry until snow showers arrive around daybreak, with a low around 27. Saturday brings showers, a high near 41 and gusts as high as 35 mph; daytime snow may be slushy. Saturday night drops to around 21, and roads have a better chance of becoming snow packed. Sunday is colder, near 34, with just a slight chance of morning snow. Sunday and Monday nights fall to around 10. Tuesday and Wednesday turn sunny, with highs near 41 and 46.",
-  "watch_for": "Watch the temperature Saturday: a slightly colder day would push town toward the higher totals, while a warmer one would mean more slush or rain.",
-  "radar": "Radar shows no echoes across the Four Corners in any frame, matching clear station reports; satellite imagery is unavailable, so incoming cloud can't be tracked.",
+  "summary": "Snow showers fill in today with a high near 40 and gusts as high as 35 mph. Snow may be slushy by day, then stick better this evening as it cools to around 18. Roads could turn snow-packed tonight. Sunday dries out, partly sunny and near 34, then drops to around 11 Sunday night. Monday has only a slight chance of snow showers, high near 36. Sunshine follows, with highs near 41 Tuesday and 47 Wednesday.",
+  "watch_for": "Watch how quickly town cools this afternoon and evening; a slow cooldown means more slush and less on the ground.",
+  "radar": "Radar shows no echoes over Pagosa or upwind in any frame, and satellite is unavailable; low snow near town could still be missed.",
   "radar_images": 3,
   "sources": {
     "NWS forecast": {
-      "snow24": 2.1,
-      "snow48": 4.7
+      "snow24": 4.5,
+      "snow48": 4.6
     },
     "HRRR (short-range, high-detail)": {
-      "snow24": 0.5,
-      "snow48": 1.1,
-      "water48": 0.2
+      "snow24": 3.1,
+      "snow48": 3.1,
+      "water48": 0.4
     },
     "NWS model blend": {
-      "snow24": 1.8,
-      "snow48": 3.6,
-      "water48": 0.3
+      "snow24": 4.1,
+      "snow48": 4.1,
+      "water48": 0.5
     },
     "European": {
-      "snow24": 2.8,
-      "snow48": 3.5,
+      "snow24": 3.3,
+      "snow48": 3.4,
       "water48": 0.5
     },
     "GFS": {
       "snow24": 2.3,
-      "snow48": 3.8,
-      "water48": 0.9
+      "snow48": 2.6,
+      "water48": 0.7
     }
   },
   "wolf_creek": {
-    "headline": "Solid, wind-driven snow arrives Saturday at Wolf Creek",
+    "headline": "Solid, wind-blown storm snow today into tonight",
     "confidence": "medium",
-    "summary": "No recent new snow, with the SNOTEL depth steady near 44 inches. Snow builds Saturday with blowing snow, gusts as high as 40 mph and wind chills as low as -14. Saturday night gusts could reach 50 mph. Sunday looks best for fresh snow, though cold and breezy with a high near 19. Sunny by Tuesday.",
+    "summary": "Snow builds today and tapers overnight, with gusts as high as 45 mph and blowing snow. The NWS is near 15 inches, but the HRRR, GFS and European are well lower, so we land between. Sunday looks best for fresh snow, but cold: high near 18, wind chills as low as -12. Sunny Tuesday and Wednesday.",
     "snow": {
       "next24": {
-        "low": 4.0,
-        "best": 6.5,
-        "high": 11.0
+        "low": 6.0,
+        "best": 10.0,
+        "high": 15.0
       },
       "next48": {
-        "low": 6.3,
+        "low": 6.0,
         "best": 10.0,
-        "high": 17.5
+        "high": 15.0
       }
     },
     "sources": {
       "NWS forecast": {
-        "snow24": 10.4,
-        "snow48": 17.9
+        "snow24": 15.0,
+        "snow48": 15.3
       },
       "HRRR (short-range, high-detail)": {
-        "snow24": 4.0,
-        "snow48": 6.9,
-        "water48": 1.0
-      },
-      "NWS model blend": {
-        "snow24": 11.0,
-        "snow48": 17.5,
+        "snow24": 8.4,
+        "snow48": 8.4,
         "water48": 1.3
       },
+      "NWS model blend": {
+        "snow24": 15.9,
+        "snow48": 15.9,
+        "water48": 1.1
+      },
       "European": {
-        "snow24": 4.9,
-        "snow48": 6.3,
+        "snow24": 5.7,
+        "snow48": 5.9,
         "water48": 0.9
       },
       "GFS": {
-        "snow24": 5.8,
-        "snow48": 7.6,
+        "snow24": 7.2,
+        "snow48": 7.4,
         "water48": 1.1
       }
     }
   },
   "on_this_day": {
-    "date": "2027-01-01",
-    "label": "January 1",
-    "text": "On January 1, 1937, the downtown station recorded 39 inches of new snow, with 96 inches on the ground. The San Juan is at 99 cfs this morning, well above the 55 cfs median for the date.",
+    "date": "2027-01-02",
+    "label": "January 2",
+    "text": "The snowiest January 2 on record downtown came in 2019, with 11.5 inches. The San Juan is running high for the date at 103 cfs, above the daily average in 86 of 91 years, though short of the 136 cfs record set in 2026.",
     "v": 2
   },
   "picks": [
     {
       "activity": "Hot Springs",
-      "why": "A clear, calm evening cooling toward 27 is a great setting for a warm soak.",
+      "why": "Snow showers and a cool, gusty day make a warm soak an easy choice.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=21"
     },
     {
       "activity": "Skiing / Snowboarding",
-      "why": "Sunny at Wolf Creek with a high near 29 and a steady snowpack ahead of Saturday's storm.",
+      "why": "Fresh snow piles up at Wolf Creek through the day, with strong wind and blowing snow.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=37"
     },
     {
-      "activity": "Snowshoeing",
-      "why": "Sunshine and a well-established high-country snowpack made for a pleasant outing before the storm.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=39"
+      "activity": "Galleries",
+      "why": "An easy indoor stop downtown while snow showers and gusty wind move through.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=58"
     },
     {
-      "activity": "Cross Country Skiing",
-      "why": "Higher terrain is holding its snow, and the weather stayed dry and sunny today.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=32"
+      "activity": "Art Experiences",
+      "why": "A good indoor option for a gray, blustery Saturday.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=126"
+    },
+    {
+      "activity": "Escape Room",
+      "why": "Indoor fun for families and groups while the snow showers pass.",
+      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=141"
     },
     {
       "activity": "Photography",
-      "why": "Clear skies and 10 mile visibility gave crisp mountain views before clouds move in.",
+      "why": "Incoming storm clouds, falling snow and a higher than usual river give plenty to shoot around town.",
       "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=106"
-    },
-    {
-      "activity": "Wildlife Viewing",
-      "why": "Light wind, clear air and a mild afternoon made for easy viewing around town.",
-      "link": "https://www.visitpagosasprings.com/index.php?section=things-to-do-activities&season=&subcategory_id=29"
     }
   ],
   "now": {
-    "time": "2027-01-02T00:15:00+00:00",
+    "time": "2027-01-02T10:55:00+00:00",
     "temp_f": null,
-    "dewpoint_f": null,
-    "text": ""
+    "dewpoint_f": 18,
+    "text": "Cloudy"
   }
 }

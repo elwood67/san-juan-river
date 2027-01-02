@@ -1,5 +1,5 @@
 {
- "checked": "2027-01-02T00:47+00:00",
+ "checked": "2027-01-02T11:41+00:00",
  "resorts": {
   "Wolf Creek": {
    "base": 43,
@@ -18,16 +18,16 @@
    "base": 32,
    "label": "Base",
    "source": "https://tellurideskiresort.com/snow-report-pdf",
-   "reported": "2027-01-01T17:48",
-   "reported_text": "Friday, January 1, 2027 5:48 pm"
+   "reported": "2027-01-02T04:41",
+   "reported_text": "Saturday, January 2, 2027 4:41 am"
   },
   "Red River": {
-   "base": 26,
+   "base": 20,
+   "base_hi": 26,
    "label": "Base",
-   "source": "https://skinewmexico.com/snow-report/red-river-ski",
-   "reported": "2026-12-31T00:00",
-   "reported_text": "December 31, 2026",
-   "date_only": true
+   "source": "https://www.redriverskiarea.com/winter/winter-mountain/snow-report/",
+   "reported": "2027-01-02T05:25",
+   "reported_text": "05:25 AM, January 2, 2027"
   },
   "Angel Fire": {
    "base": 30,
@@ -38,8 +38,8 @@
    "base": 31,
    "label": "Base",
    "source": "https://skinewmexico.com/snow-report/taos-ski-valley-snow-report",
-   "reported": "2026-12-31T00:00",
-   "reported_text": "December 31, 2026",
+   "reported": "2027-01-01T00:00",
+   "reported_text": "January 1, 2027",
    "date_only": true
   },
   "Breckenridge": {
